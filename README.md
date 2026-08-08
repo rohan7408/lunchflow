@@ -1,0 +1,85 @@
+# LaunchFlow
+
+Production-style multi-tenant SaaS platform for small and medium-sized businesses.
+
+A business can create an organization, invite employees, and manage customers, products, orders, invoices, payments, and analytics — with tenant isolation, background jobs, real-time updates, and production-style infrastructure.
+
+> This is a portfolio/learning project. See [`LaunchFlow_Detailed_Project_Plan.md`](./LaunchFlow_Detailed_Project_Plan.md) for the full plan and [`docs/`](./docs) for technical documentation.
+
+## Tech Stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | Next.js, TypeScript, Tailwind CSS, TanStack Query, React Hook Form, Zod |
+| Backend | NestJS, TypeScript, REST, JWT, Guards, Swagger/OpenAPI |
+| Database | PostgreSQL (Prisma or TypeORM) |
+| Cache / Queue | Redis, BullMQ |
+| Infrastructure | Docker, Docker Compose, Kubernetes, Nginx |
+| CI/CD | GitHub Actions |
+| Testing | Jest, Supertest, Playwright |
+
+## Repository Structure
+
+```text
+launchflow/
+├── apps/
+│   ├── web/        # Next.js frontend
+│   ├── api/        # NestJS REST API
+│   └── worker/     # BullMQ background workers
+├── packages/
+│   ├── shared/     # Shared utilities (tax/total calc, pagination)
+│   ├── types/      # Shared domain types
+│   └── config/     # Shared ESLint / Prettier configs
+├── infrastructure/
+│   ├── docker/
+│   ├── kubernetes/
+│   └── nginx/
+├── docs/           # Architecture, API, database, ADRs
+├── docker-compose.yml
+├── package.json
+└── README.md
+```
+
+## Local Setup
+
+Requirements: Node 20+, pnpm 9+, Docker.
+
+```bash
+# 1. Install dependencies
+pnpm install
+
+# 2. Start infrastructure (PostgreSQL + Redis)
+docker compose up -d
+
+# 3. Start all apps in dev mode
+pnpm dev
+# or individually:
+pnpm dev:web      # http://localhost:3000
+pnpm dev:api      # http://localhost:3001
+pnpm dev:worker
+```
+
+Copy `.env.example` to `.env` and adjust values as needed.
+
+## Available Commands
+
+```bash
+pnpm dev          # run all apps in watch mode
+pnpm build        # build all apps and packages
+pnpm lint         # lint all apps and packages
+pnpm typecheck    # type-check all apps and packages
+pnpm format       # format with Prettier
+```
+
+## Roadmap / Phases
+
+See `docs/architecture.md` for the phase breakdown. Current status: **Phase 0 — Project Setup**.
+
+| Phase | Scope |
+| --- | --- |
+| 0 | Project setup, monorepo, Docker Compose (done) |
+| 1 | Authentication |
+| 2 | Organizations |
+| 3 | Multi-tenant authorization |
+| 4-8 | Products, Customers, Orders, Invoices, Payments |
+| 9+ | Redis, background jobs, notifications, WebSockets, analytics, audit logs, security, testing, Docker, CI/CD, Kubernetes, monitoring |

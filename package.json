@@ -1,0 +1,21 @@
+{
+  "name": "launchflow",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LaunchFlow - production-style multi-tenant SaaS platform",
+  "packageManager": "pnpm@11.1.2",
+  "scripts": {
+    "dev": "pnpm -r --parallel --stream run dev",
+    "dev:web": "pnpm --filter @launchflow/web dev",
+    "dev:api": "pnpm --filter @launchflow/api start:dev",
+    "dev:worker": "pnpm --filter @launchflow/worker dev",
+    "build": "pnpm -r run build",
+    "lint": "pnpm -r run lint",
+    "typecheck": "pnpm -r run typecheck",
+    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,css}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,md,css}\""
+  },
+  "devDependencies": {
+    "prettier": "^3.4.0"
+  }
+}
