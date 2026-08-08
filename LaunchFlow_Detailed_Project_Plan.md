@@ -1,4 +1,5 @@
 # LaunchFlow — Production-Style Multi-Tenant SaaS
+
 ## Detailed Personal Project Plan
 
 ## 1. Project Overview
@@ -1914,10 +1915,6 @@ PostgreSQL
 Then introduce complexity when there is a reason.
 
 ## Rule 4
-
-Understand the database.
-
-Do not let the ORM hide SQL completely.
 
 Learn:
 

@@ -1,13 +1,26 @@
 # Database
 
-Shared PostgreSQL database with shared tables and `tenant_id` columns. One database, many tenants.
+Shared PostgreSQL database with shared tables and `tenantId` columns. One database, many tenants.
 
-## Core Tables
+ORM: **Prisma 7** with the `@prisma/adapter-pg` driver adapter. Schema lives in `apps/api/prisma/schema.prisma`; the generated client is emitted to `apps/api/src/generated/prisma` (gitignored, regenerate with `prisma generate`).
+
+## Commands
+
+```bash
+pnpm --filter @launchflow/api prisma:generate   # generate the Prisma client
+pnpm --filter @launchflow/api prisma:migrate    # create/apply a migration (dev)
+pnpm --filter @launchflow/api prisma:seed       # seed roles and permissions
+```
+
+## Tables
+
+All tables use snake_case names and `tenantId` columns on tenant-owned resources.
 
 ```text
 users
 organizations
 organization_members
+invitations
 roles
 permissions
 role_permissions
@@ -37,23 +50,14 @@ sessions
 
 ## Multi-Tenancy Rule
 
-Every tenant-owned query must enforce isolation. Never write:
+Every tenant-owned query must enforce isolation. Always filter by `tenantId`, which must come from the authenticated request context, never from the client:
 
-```sql
-SELECT * FROM products WHERE id = $1;
+```prisma
+prisma.product.findFirst({
+  where: { id: productId, tenantId },
+});
 ```
 
-Always:
+## Seeded Data
 
-```sql
-SELECT *
-FROM products
-WHERE id = $1
-  AND tenant_id = $2;
-```
-
-The `tenant_id` must come from the authenticated request context, never from the client.
-
-## Ordering
-
-Database setup (ORM + initial schema + migrations) is Phase 2 of the development order. The ORM choice (Prisma or TypeORM) is recorded in an ADR when made.
+`prisma/seed.ts` creates 25 permissions and 3 roles (OWNER, MANAGER, EMPLOYEE) with their permission mappings.
