@@ -29,7 +29,17 @@ function firstError(error: { issues?: { message: string }[] }): string {
   return error.issues?.[0]?.message ?? "Please check the form and try again.";
 }
 
-export async function loginAction(input: LoginInput): Promise<ActionResult> {
+function isSafeNext(next?: string): string | undefined {
+  if (typeof next !== "string" || !next.startsWith("/") || next.startsWith("//")) {
+    return undefined;
+  }
+  return next;
+}
+
+export async function loginAction(
+  input: LoginInput,
+  next?: string,
+): Promise<ActionResult> {
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) {
     return { error: firstError(parsed.error) };
@@ -43,11 +53,12 @@ export async function loginAction(input: LoginInput): Promise<ActionResult> {
   }
 
   await setSession(session.accessToken, session.refreshToken);
-  redirect("/dashboard");
+  redirect(isSafeNext(next) ?? "/dashboard");
 }
 
 export async function registerAction(
   input: RegisterInput,
+  next?: string,
 ): Promise<ActionResult> {
   const parsed = registerSchema.safeParse(input);
   if (!parsed.success) {
@@ -64,7 +75,7 @@ export async function registerAction(
   }
 
   await setSession(session.accessToken, session.refreshToken);
-  redirect("/dashboard");
+  redirect(isSafeNext(next) ?? "/dashboard");
 }
 
 export async function logoutAction(): Promise<void> {

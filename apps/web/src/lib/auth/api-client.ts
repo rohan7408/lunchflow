@@ -129,9 +129,24 @@ export async function authedRequest<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T | null> {
+  const result = await authedRequestDetailed<T>(path, init);
+  return result.ok ? result.data : null;
+}
+
+/**
+ * Like authedRequest but surfaces the error message and status from the API
+ * response body (single or array of validation messages).
+ */
+export async function authedRequestDetailed<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<
+  | { ok: true; data: T }
+  | { ok: false; error: string; status: number }
+> {
   const accessToken = await getAccessToken();
   if (!accessToken) {
-    return null;
+    return { ok: false, error: "Not signed in", status: 401 };
   }
 
   let response = await call(path, {
@@ -146,7 +161,7 @@ export async function authedRequest<T>(
     const refreshed = await tryRefresh();
     if (!refreshed) {
       await clearSession();
-      return null;
+      return { ok: false, error: "Your session has expired", status: 401 };
     }
     response = await call(path, {
       ...init,
@@ -158,9 +173,16 @@ export async function authedRequest<T>(
   }
 
   if (!response.ok) {
-    return null;
+    const body = await response.json().catch(() => null);
+    const message =
+      (body as { message?: string | string[] } | null)?.message ?? "Request failed";
+    const text = Array.isArray(message) ? message[0] : message;
+    return { ok: false, error: text, status: response.status };
   }
-  return (await response.json()) as T;
+  if (response.status === 204) {
+    return { ok: true, data: undefined as T };
+  }
+  return { ok: true, data: (await response.json()) as T };
 }
 
 async function tryRefresh(): Promise<RefreshResponse | null> {
