@@ -25,6 +25,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       email: payload.email,
       name: payload.name,
       emailVerified: payload.emailVerified,
+      tenantId: payload.tenantId ?? null,
     };
   }
 }

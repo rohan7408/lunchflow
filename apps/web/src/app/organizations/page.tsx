@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { getTenantContextAction, switchTenantAction } from "@/lib/auth/actions";
 import { loadOrganizationsAction } from "@/lib/organizations/actions";
 import type { OrgListItem } from "@/lib/organizations/api";
 import { roleLabel } from "@/lib/organizations/schemas";
@@ -11,6 +12,8 @@ import { roleLabel } from "@/lib/organizations/schemas";
 export default function OrganizationsPage() {
   const router = useRouter();
   const [orgs, setOrgs] = useState<OrgListItem[] | null | undefined>(undefined);
+  const [activeOrgId, setActiveOrgId] = useState<string | null>(null);
+  const [switching, setSwitching] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -22,10 +25,22 @@ export default function OrganizationsPage() {
       }
       setOrgs(result);
     });
+    void getTenantContextAction().then((ctx) => {
+      if (!active) return;
+      setActiveOrgId(ctx?.organization.id ?? null);
+    });
     return () => {
       active = false;
     };
   }, [router]);
+
+  async function makeActive(orgId: string) {
+    setSwitching(orgId);
+    await switchTenantAction(orgId);
+    const ctx = await getTenantContextAction();
+    setActiveOrgId(ctx?.organization.id ?? null);
+    setSwitching(null);
+  }
 
   if (orgs === undefined) {
     return (
@@ -49,12 +64,44 @@ export default function OrganizationsPage() {
           >
             LaunchFlow
           </Link>
-          <Link
-            href="/dashboard"
-            className="text-sm font-medium text-zinc-500 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-          >
-            Dashboard
-          </Link>
+          <div className="flex items-center gap-6">
+            <Link
+              href="/payments"
+              className="text-sm font-medium text-zinc-500 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+            >
+              Payments
+            </Link>
+            <Link
+              href="/invoices"
+              className="text-sm font-medium text-zinc-500 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+            >
+              Invoices
+            </Link>
+            <Link
+              href="/orders"
+              className="text-sm font-medium text-zinc-500 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+            >
+              Orders
+            </Link>
+            <Link
+              href="/customers"
+              className="text-sm font-medium text-zinc-500 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+            >
+              Customers
+            </Link>
+            <Link
+              href="/products"
+              className="text-sm font-medium text-zinc-500 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+            >
+              Products
+            </Link>
+            <Link
+              href="/dashboard"
+              className="text-sm font-medium text-zinc-500 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+            >
+              Dashboard
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -90,26 +137,48 @@ export default function OrganizationsPage() {
           </div>
         ) : (
           <ul className="flex flex-col gap-3">
-            {orgs.map(({ organization, role }) => (
-              <li key={organization.id}>
-                <Link
-                  href={`/organizations/${organization.id}`}
+            {orgs.map(({ organization, role }) => {
+              const isActive = organization.id === activeOrgId;
+              return (
+                <li
+                  key={organization.id}
                   className="flex items-center justify-between rounded-2xl border border-zinc-200 bg-white px-6 py-4 shadow-sm transition hover:border-zinc-300 hover:shadow dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700"
                 >
-                  <div>
+                  <Link
+                    href={`/organizations/${organization.id}`}
+                    className="min-w-0"
+                  >
                     <p className="font-medium text-zinc-900 dark:text-zinc-50">
                       {organization.name}
                     </p>
                     <p className="text-sm text-zinc-500 dark:text-zinc-400">
                       {organization.slug}
                     </p>
+                  </Link>
+                  <div className="flex shrink-0 items-center gap-3">
+                    <span className="rounded-full border border-zinc-300 px-3 py-1 text-xs font-medium text-zinc-600 dark:border-zinc-700 dark:text-zinc-300">
+                      {roleLabel(role)}
+                    </span>
+                    {isActive ? (
+                      <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800 dark:bg-green-900 dark:text-green-300">
+                        Active
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={switching === organization.id}
+                        onClick={() => void makeActive(organization.id)}
+                        className="rounded-lg border border-zinc-300 px-3 py-1 text-xs font-medium text-zinc-700 transition hover:border-zinc-900 hover:text-zinc-900 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-zinc-100 dark:hover:text-zinc-50"
+                      >
+                        {switching === organization.id
+                          ? "Switching..."
+                          : "Make active"}
+                      </button>
+                    )}
                   </div>
-                  <span className="rounded-full border border-zinc-300 px-3 py-1 text-xs font-medium text-zinc-600 dark:border-zinc-700 dark:text-zinc-300">
-                    {roleLabel(role)}
-                  </span>
-                </Link>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

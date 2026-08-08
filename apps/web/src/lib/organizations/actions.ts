@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 
+import { switchTenantAction } from "../auth/actions";
 import {
   acceptInvitationRequest,
   createOrganizationRequest,
@@ -50,6 +51,7 @@ export async function createOrganizationAction(
     return { error: errorText(result) };
   }
 
+  await switchTenantAction(result.organization.id);
   redirect(`/organizations/${result.organization.id}`);
 }
 
@@ -115,6 +117,8 @@ export async function acceptInvitationAction(
   if (!result.ok) {
     return { error: errorText(result) };
   }
+
+  await switchTenantAction(result.data.organization.id);
   redirect(`/organizations/${result.data.organization.id}`);
 }
 

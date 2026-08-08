@@ -3,4 +3,5 @@ export interface JwtPayload {
   email: string;
   name: string;
   emailVerified: boolean;
+  tenantId: string | null;
 }

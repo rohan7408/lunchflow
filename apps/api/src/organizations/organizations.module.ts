@@ -11,5 +11,6 @@ import { OrganizationsService } from './organizations.service';
   imports: [AuthModule],
   controllers: [OrganizationsController, InvitationsController],
   providers: [OrganizationsService, MembersService, InvitationsService],
+  exports: [OrganizationsService],
 })
 export class OrganizationsModule {}

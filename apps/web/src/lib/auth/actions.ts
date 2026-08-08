@@ -5,11 +5,14 @@ import { redirect } from "next/navigation";
 import {
   authedRequest,
   forgotPasswordRequest,
+  getTenantContextRequest,
   loginRequest,
   logoutRequest,
   registerRequest,
   resetPasswordRequest,
+  switchTenantRequest,
   type ApiUser,
+  type TenantContext,
 } from "./api-client";
 import {
   forgotPasswordSchema,
@@ -121,4 +124,25 @@ export async function resetPasswordAction(
 
 export async function getMeAction(): Promise<ApiUser | null> {
   return authedRequest<ApiUser>("/auth/me", { method: "GET" });
+}
+
+export async function getTenantContextAction(): Promise<TenantContext | null> {
+  return getTenantContextRequest();
+}
+
+export async function switchTenantAction(
+  organizationId: string,
+): Promise<ActionResult> {
+  const refreshToken = await getRefreshToken();
+  if (!refreshToken) {
+    return { error: "Not signed in" };
+  }
+
+  const result = await switchTenantRequest(organizationId, refreshToken);
+  if (!result.ok) {
+    return { error: result.error };
+  }
+
+  await setSession(result.accessToken, result.refreshToken);
+  return { ok: true };
 }

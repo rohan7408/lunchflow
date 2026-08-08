@@ -3,4 +3,5 @@ export interface AuthenticatedUser {
   email: string;
   name: string;
   emailVerified: boolean;
+  tenantId: string | null;
 }
