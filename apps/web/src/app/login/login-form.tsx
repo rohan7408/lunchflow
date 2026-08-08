@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { loginAction, type ActionResult } from "@/lib/auth/actions";
 import type { LoginInput } from "@/lib/auth/schemas";
+import { getNextParam } from "@/lib/auth/use-next-param";
 import { TextField } from "@/components/auth/text-field";
 
 export function LoginForm() {
@@ -22,7 +23,7 @@ export function LoginForm() {
       password: String(formData.get("password") ?? ""),
     };
 
-    const result = await loginAction(input);
+    const result = await loginAction(input, getNextParam());
     if ((result as ActionResult | undefined)?.error) {
       setError((result as ActionResult).error);
       setPending(false);

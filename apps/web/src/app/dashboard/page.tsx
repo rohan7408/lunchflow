@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { getMeAction, logoutAction } from "@/lib/auth/actions";
@@ -77,8 +78,31 @@ export default function DashboardPage() {
           </p>
           <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-300">
             Your session is protected with httpOnly JWT cookies and refresh
-            token rotation. Organization management is coming in Phase 2.
+            token rotation.
           </p>
+        </div>
+
+        <div className="mt-6 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+            Organizations
+          </h2>
+          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
+            Manage the workspaces you belong to, or start a new one.
+          </p>
+          <div className="mt-4 flex gap-3">
+            <Link
+              href="/organizations"
+              className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:border-zinc-900 hover:text-zinc-900 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-zinc-100 dark:hover:text-zinc-50"
+            >
+              View organizations
+            </Link>
+            <Link
+              href="/organizations/new"
+              className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-zinc-700 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-300"
+            >
+              Create organization
+            </Link>
+          </div>
         </div>
       </div>
     </main>

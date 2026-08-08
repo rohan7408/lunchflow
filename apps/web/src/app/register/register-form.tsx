@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { registerAction, type ActionResult } from "@/lib/auth/actions";
 import type { RegisterInput } from "@/lib/auth/schemas";
+import { getNextParam } from "@/lib/auth/use-next-param";
 import { TextField } from "@/components/auth/text-field";
 
 export function RegisterForm() {
@@ -22,7 +23,7 @@ export function RegisterForm() {
       password: String(formData.get("password") ?? ""),
     };
 
-    const result = await registerAction(input);
+    const result = await registerAction(input, getNextParam());
     if ((result as ActionResult | undefined)?.error) {
       setError((result as ActionResult).error);
       setPending(false);

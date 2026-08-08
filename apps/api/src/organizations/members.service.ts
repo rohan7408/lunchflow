@@ -31,6 +31,7 @@ export class MembersService {
 
     return members.map((m) => ({
       id: m.id,
+      userId: m.userId,
       role: m.role,
       status: m.status,
       joinedAt: m.createdAt,
