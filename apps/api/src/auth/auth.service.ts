@@ -1,6 +1,8 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -84,6 +86,37 @@ export class AuthService {
     return this.toPublicUser(user);
   }
 
+  async switchTenant(
+    userId: string,
+    organizationId: string,
+    refreshToken: string,
+  ) {
+    const membership = await this.prisma.organizationMember.findUnique({
+      where: {
+        organizationId_userId: { organizationId, userId },
+      },
+    });
+    if (!membership || membership.status !== 'ACTIVE') {
+      throw new ForbiddenException(
+        'You are not an active member of this organization',
+      );
+    }
+
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const { accessToken, refreshToken: newRefreshToken } =
+      await this.tokens.switchTenantContext(user, organizationId, refreshToken);
+
+    return {
+      user: this.toPublicUser(user),
+      accessToken,
+      refreshToken: newRefreshToken,
+    };
+  }
+
   async verifyEmail(token: string): Promise<void> {
     const user = await this.prisma.user.findUnique({
       where: { emailVerificationTokenHash: hashToken(token) },
@@ -161,11 +194,22 @@ export class AuthService {
       throw new UnauthorizedException();
     }
 
+    const tenantId = await this.resolveActiveTenant(userId);
+
     const [accessToken, refreshToken] = await Promise.all([
-      this.tokens.issueAccessToken(user),
-      this.tokens.issueRefreshToken(user.id),
+      this.tokens.issueAccessToken(user, tenantId),
+      this.tokens.issueRefreshToken(user.id, tenantId),
     ]);
     return { accessToken, refreshToken };
+  }
+
+  private async resolveActiveTenant(userId: string): Promise<string | null> {
+    const membership = await this.prisma.organizationMember.findFirst({
+      where: { userId, status: 'ACTIVE' },
+      orderBy: { createdAt: 'asc' },
+      select: { organizationId: true },
+    });
+    return membership?.organizationId ?? null;
   }
 
   private async sendVerificationEmail(user: User): Promise<void> {

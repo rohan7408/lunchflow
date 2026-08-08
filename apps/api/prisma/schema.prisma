@@ -93,6 +93,7 @@ model PasswordResetToken {
 model RefreshToken {
   id        String    @id @default(uuid())
   userId    String
+  tenantId  String?
   tokenHash String    @unique
   expiresAt DateTime
   revokedAt DateTime?
@@ -101,6 +102,7 @@ model RefreshToken {
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([tenantId])
   @@map("refresh_tokens")
 }
 

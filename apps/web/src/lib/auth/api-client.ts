@@ -90,6 +90,38 @@ export async function logoutRequest(refreshToken: string): Promise<void> {
   });
 }
 
+export async function getTenantContextRequest(): Promise<TenantContext | null> {
+  const result = await authedRequestDetailed<TenantContext>("/tenant/context", {
+    method: "GET",
+  });
+  return result.ok ? result.data : null;
+}
+
+export interface TenantContext {
+  organization: { id: string; name: string; slug: string };
+  role: string;
+}
+
+export async function switchTenantRequest(
+  organizationId: string,
+  refreshToken: string,
+): Promise<
+  | { ok: true; accessToken: string; refreshToken: string }
+  | { ok: false; error: string; status: number }
+> {
+  const result = await authedRequestDetailed<{
+    accessToken: string;
+    refreshToken: string;
+  }>("/auth/switch-tenant", {
+    method: "POST",
+    body: JSON.stringify({ organizationId, refreshToken }),
+  });
+  if (!result.ok) {
+    return result;
+  }
+  return { ok: true, ...result.data };
+}
+
 export async function forgotPasswordRequest(email: string): Promise<void> {
   await call("/auth/forgot-password", {
     method: "POST",

@@ -80,13 +80,13 @@ pnpm format       # format with Prettier
 
 ## Roadmap / Phases
 
-See `docs/architecture.md` for the phase breakdown. Current status: **Phase 0 — Project Setup**.
+See `docs/architecture.md` for the phase breakdown. Current status: **Phase 3 — Tenant context from JWT** (done).
 
 | Phase | Scope |
 | --- | --- |
 | 0 | Project setup, monorepo, Docker Compose (done) |
-| 1 | Authentication |
-| 2 | Organizations |
-| 3 | Multi-tenant authorization |
+| 1 | Authentication (done) |
+| 2 | Organizations (done) |
+| 3 | Multi-tenant authorization (done) |
 | 4-8 | Products, Customers, Orders, Invoices, Payments |
 | 9+ | Redis, background jobs, notifications, WebSockets, analytics, audit logs, security, testing, Docker, CI/CD, Kubernetes, monitoring |

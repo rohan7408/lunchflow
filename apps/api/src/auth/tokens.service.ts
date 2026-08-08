@@ -14,28 +14,36 @@ export class TokensService {
     private readonly prisma: PrismaService,
   ) {}
 
-  async issueAccessToken(user: {
-    id: string;
-    email: string;
-    name: string;
-    isEmailVerified: boolean;
-  }): Promise<string> {
+  async issueAccessToken(
+    user: {
+      id: string;
+      email: string;
+      name: string;
+      isEmailVerified: boolean;
+    },
+    tenantId: string | null,
+  ): Promise<string> {
     const payload: JwtPayload = {
       sub: user.id,
       email: user.email,
       name: user.name,
       emailVerified: user.isEmailVerified,
+      tenantId,
     };
     return this.jwtService.signAsync(payload);
   }
 
-  async issueRefreshToken(userId: string): Promise<string> {
+  async issueRefreshToken(
+    userId: string,
+    tenantId: string | null,
+  ): Promise<string> {
     const token = generateToken();
     const ttl = this.config.get<string>('JWT_REFRESH_TTL', '7d');
     const expiresAt = new Date(Date.now() + parseTtlMs(ttl));
     await this.prisma.refreshToken.create({
       data: {
         userId,
+        tenantId,
         tokenHash: hashToken(token),
         expiresAt,
       },
@@ -65,13 +73,52 @@ export class TokensService {
       data: { revokedAt: new Date() },
     });
 
-    const accessToken = await this.issueAccessToken(record.user);
-    const newRefreshToken = await this.issueRefreshToken(record.userId);
+    const accessToken = await this.issueAccessToken(
+      record.user,
+      record.tenantId,
+    );
+    const newRefreshToken = await this.issueRefreshToken(
+      record.userId,
+      record.tenantId,
+    );
 
     return {
       accessToken,
       refreshToken: newRefreshToken,
       userId: record.userId,
+    };
+  }
+
+  /**
+   * Switches the caller's active tenant and issues a fresh token pair bound to
+   * the new organization. The previous refresh token is revoked.
+   */
+  async switchTenantContext(
+    user: {
+      id: string;
+      email: string;
+      name: string;
+      isEmailVerified: boolean;
+    },
+    organizationId: string,
+    currentRefreshToken: string,
+  ): Promise<{
+    accessToken: string;
+    refreshToken: string;
+    userId: string;
+  }> {
+    await this.revokeRefreshToken(currentRefreshToken);
+
+    const accessToken = await this.issueAccessToken(user, organizationId);
+    const newRefreshToken = await this.issueRefreshToken(
+      user.id,
+      organizationId,
+    );
+
+    return {
+      accessToken,
+      refreshToken: newRefreshToken,
+      userId: user.id,
     };
   }
 
