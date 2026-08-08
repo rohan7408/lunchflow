@@ -53,24 +53,41 @@ enum InvitationStatus {
 // ---------- Auth & Users ----------
 
 model User {
-  id              String               @id @default(uuid())
-  email           String               @unique
-  name            String
-  passwordHash    String
-  isEmailVerified Boolean              @default(false)
-  isPlatformAdmin Boolean              @default(false)
-  createdAt       DateTime             @default(now())
-  updatedAt       DateTime             @updatedAt
+  id                         String               @id @default(uuid())
+  email                      String               @unique
+  name                       String
+  passwordHash               String
+  isEmailVerified            Boolean              @default(false)
+  emailVerificationTokenHash String?              @unique
+  emailVerificationExpiresAt DateTime?
+  isPlatformAdmin            Boolean              @default(false)
+  createdAt                  DateTime             @default(now())
+  updatedAt                  DateTime             @updatedAt
 
-  memberships     OrganizationMember[]
-  refreshTokens   RefreshToken[]
-  sessions        Session[]
-  notifications   Notification[]
-  auditLogs       AuditLog[]
-  createdOrders   Order[]              @relation("OrderCreatedBy")
-  sentInvitations Invitation[]         @relation("InvitationCreatedBy")
+  memberships            OrganizationMember[]
+  refreshTokens          RefreshToken[]
+  sessions               Session[]
+  passwordResetTokens    PasswordResetToken[]
+  notifications          Notification[]
+  auditLogs              AuditLog[]
+  createdOrders          Order[]              @relation("OrderCreatedBy")
+  sentInvitations        Invitation[]         @relation("InvitationCreatedBy")
 
   @@map("users")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
 }
 
 model RefreshToken {
