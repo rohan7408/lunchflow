@@ -12,7 +12,7 @@ A business can create an organization, invite employees, and manage customers, p
 | --- | --- |
 | Frontend | Next.js, TypeScript, Tailwind CSS, TanStack Query, React Hook Form, Zod |
 | Backend | NestJS, TypeScript, REST, JWT, Guards, Swagger/OpenAPI |
-| Database | PostgreSQL (Prisma or TypeORM) |
+| Database | PostgreSQL, Prisma 7 |
 | Cache / Queue | Redis, BullMQ |
 | Infrastructure | Docker, Docker Compose, Kubernetes, Nginx |
 | CI/CD | GitHub Actions |
@@ -60,6 +60,13 @@ pnpm dev:worker
 ```
 
 Copy `.env.example` to `.env` and adjust values as needed.
+
+### Database (optional for dev)
+
+```bash
+pnpm --filter @launchflow/api prisma:migrate    # create/apply the migration
+pnpm --filter @launchflow/api prisma:seed       # seed roles and permissions
+```
 
 ## Available Commands
 

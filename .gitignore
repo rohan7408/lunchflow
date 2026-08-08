@@ -43,6 +43,13 @@ coverage/
 .tmp/
 .nyc_output/
 
+# AI tooling artifacts
+.agents/
+.claude/
+.windsurf/
+.cursor/
+skills-lock.json
+
 # Docker / runtime
 *.pid
 *.seed
