@@ -59,6 +59,27 @@ Security notes:
 - Email-verification and password-reset tokens are random 64-char values, stored hashed, valid for 24 hours.
 - Emails are sent via SMTP when configured; otherwise the link is logged to the console for local dev.
 
+## Organizations (Phase 2)
+
+Implemented under `apps/api/src/organizations`. All org routes are protected (JWT bearer) and live under `/api/v1`.
+
+| Method | Route | Description |
+| --- | --- | --- |
+| POST | `/organizations` | Create an organization. The creator becomes an `OWNER` member. Returns `{ organization, membership }`. |
+| GET | `/organizations` | List organizations the user belongs to. |
+| GET | `/organizations/:id` | Get an organization plus the caller's membership. |
+| PATCH | `/organizations/:id` | Update `name` / `slug` (**Owner**). |
+| GET | `/organizations/:id/members` | List members with their user info. |
+| POST | `/organizations/:id/invitations` | Invite a member by email (**Owner/Manager**). Returns the invitation. |
+| GET | `/organizations/:id/invitations` | List invitations. |
+| PATCH | `/organizations/:id/members/:userId` | Change a member's role (**Owner**; MANAGER/EMPLOYEE only). |
+| DELETE | `/organizations/:id/members/:userId` | Remove a member (**Owner**; cannot remove self or the owner). |
+| POST | `/invitations/accept` | Accept an invitation using the emailed token; creates an ACTIVE membership. |
+
+Role model: creating an org makes you `OWNER`. Owners can update settings, invite, change roles, and remove members. Managers can invite. Employees can read. Invited users become `EMPLOYEE`/`MANAGER` per the invitation.
+
+Invitation flow: the invite link is emailed (`/accept-invitation?token=...`) and is valid for 7 days. Tokens are random 64-char values stored as SHA-256 hashes. Accepting requires the invited user to be signed in with the matching email.
+
 ## Resources (planned)```text
 GET    /api/v1/products
 POST   /api/v1/products

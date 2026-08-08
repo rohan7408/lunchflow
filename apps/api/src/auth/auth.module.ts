@@ -33,6 +33,6 @@ import { TokensService } from './tokens.service';
     MailService,
     JwtStrategy,
   ],
-  exports: [AuthService],
+  exports: [AuthService, MailService],
 })
 export class AuthModule {}

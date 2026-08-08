@@ -58,7 +58,7 @@ Do not build everything at once. Follow this order:
 
 ## Phase Breakdown
 
-### Phase 0 — Project Setup (current)
+### Phase 0 — Project Setup (done)
 
 - Monorepo with pnpm workspaces (`apps/*`, `packages/*`)
 - Next.js app, NestJS API, and worker skeleton
@@ -69,7 +69,7 @@ Do not build everything at once. Follow this order:
 ### Later phases
 
 - **Phase 1** — registration, login, JWT access/refresh tokens, email verification. Backend in `apps/api/src/auth`; Next.js auth pages (`/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`) + protected `/dashboard`. The web app keeps tokens in httpOnly cookies via server actions and rotates the refresh token on 401.
-- **Phase 2** — organizations, invitations, member management
+- **Phase 2** — organizations, invitations, member management. Backend in `apps/api/src/organizations`: create/update org, member roles (OWNER/MANAGER/EMPLOYEE), invite by email, accept invitation link, remove members. The creator becomes OWNER; invitations expire after 7 days. API smoke-tested; web UI not yet built.
 - **Phase 3** — tenant context from JWT, cross-tenant access tests
 - **Phases 4-8** — CRUD + business logic for products, customers, orders, invoices, payments
 - **Phase 9+** — Redis caching/rate limiting, BullMQ jobs, notifications, WebSockets, analytics, audit logs, security hardening, testing, Docker production images, CI/CD, Kubernetes, observability
