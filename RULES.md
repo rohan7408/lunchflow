@@ -46,13 +46,16 @@ git checkout -b feature/products
 git add .
 git commit -m "feat: add product CRUD with tenant isolation"
 git push -u origin feature/products
-
-# 4. Merge back only when the module is complete and tested
-git checkout main
-git pull origin main
-git merge feature/products
-git push origin main
 ```
+
+### Merging to main via PR
+
+Every completed module is merged into `main` through a **Pull Request**:
+
+- Create the PR with `gh pr create` (base `main`, head = the feature branch).
+- Verify checks pass, then merge: `gh pr merge <number> --merge`.
+- **Never delete the branch after merging.** The remote branch must be kept (use `gh pr merge <number> --merge` — no `--delete-branch`). If it was deleted, restore it with `git push origin <branch>`.
+- After merging, sync local `main`: `git checkout main && git pull origin main`.
 
 ## 3. Commit Message Rules
 
