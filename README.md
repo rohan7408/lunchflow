@@ -1,92 +1,201 @@
-# LaunchFlow
+<div align="center">
 
-Production-style multi-tenant SaaS platform for small and medium-sized businesses.
+# 🍱 LunchFlow (LaunchFlow)
 
-A business can create an organization, invite employees, and manage customers, products, orders, invoices, payments, and analytics — with tenant isolation, background jobs, real-time updates, and production-style infrastructure.
+**Enterprise-Grade Multi-Tenant SaaS Platform for Food Service, Catering & Lunch Allowance Management**
 
-> This is a portfolio/learning project. See [`LaunchFlow_Detailed_Project_Plan.md`](./LaunchFlow_Detailed_Project_Plan.md) for the full plan and [`docs/`](./docs) for technical documentation.
+[![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg?style=for-the-badge&logo=github)](https://github.com/Incroel/lunchflow)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue.svg?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
+[![Next.js](https://img.shields.io/badge/Next.js-16.3-black.svg?style=for-the-badge&logo=next.js)](https://nextjs.org/)
+[![NestJS](https://img.shields.io/badge/NestJS-11.0-red.svg?style=for-the-badge&logo=nestjs)](https://nestjs.com/)
+[![Prisma](https://img.shields.io/badge/Prisma-7.9-2D3748.svg?style=for-the-badge&logo=prisma)](https://www.prisma.io/)
+[![Docker](https://img.shields.io/badge/Docker-Enabled-2496ED.svg?style=for-the-badge&logo=docker)](https://www.docker.com/)
+[![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](./LICENSE)
 
-## Tech Stack
+*A full-stack, production-grade monorepo designed for high-concurrency SaaS applications. Offers multi-tenant organization isolation, interactive analytical dashboards, thermal slip printing, CSV bulk data processing, background queue workers, and custom OKLCH dark/light theme systems.*
 
-| Layer | Technology |
-| --- | --- |
-| Frontend | Next.js, TypeScript, Tailwind CSS, TanStack Query, React Hook Form, Zod |
-| Backend | NestJS, TypeScript, REST, JWT, Guards, Swagger/OpenAPI |
-| Database | PostgreSQL, Prisma 7 |
-| Cache / Queue | Redis, BullMQ |
-| Infrastructure | Docker, Docker Compose, Kubernetes, Nginx |
-| CI/CD | GitHub Actions |
-| Testing | Jest, Supertest, Playwright |
+</div>
 
-## Repository Structure
+---
+
+## 🌟 Highlights & Key Features
+
+- 🏢 **Multi-Tenant SaaS Architecture**: Complete workspace & data isolation per organization with Role-Based Access Control (`OWNER`, `MANAGER`, `EMPLOYEE`).
+- 📈 **Interactive Analytical Dashboard**: Powered by **Shadcn Area Charts** (Recharts) with smooth Bezier splines, dynamic domain scaling, 14-day gross volume metrics, and top-selling product breakdowns.
+- 📦 **Products & Menu Catalog**: Real-time inventory tracking, low-stock warning indicators, search filters, and modal item management.
+- 👥 **Customer Directory & Bulk CSV Import**: Smart CSV importer featuring case-insensitive header matching, client-side preview tables, and bulk creation endpoints.
+- 🛒 **Order Management & Printable Thermal Slips**: Real-time order status tracking (`PENDING`, `CONFIRMED`, `PROCESSING`, `COMPLETED`, `CANCELLED`) with instant thermal slip printer output.
+- 🧾 **Invoices & Payment Processing**: Automated invoice generation, payment status management, Stripe reference tracking, and receipt printing.
+- ⚡ **High-Performance Backend**: Built with NestJS 11, PostgreSQL, Prisma 7, Redis L2 caching, BullMQ background workers, and rate-limiting throttlers.
+- 🎨 **Modern Design System**: Built with Tailwind CSS, Radix UI primitives, OKLCH color palettes, fluid typography (Plus Jakarta Sans & Inter), and flicker-free theme switches.
+
+---
+
+## 🛠️ Technology Stack
+
+| Layer | Technology | Key Capabilities |
+| :--- | :--- | :--- |
+| **Frontend Web** | Next.js 16 (Turbopack), React 19, TypeScript 5 | Server Actions, App Router, Radix UI Primitives, Lucide Icons |
+| **Styling & UI** | Tailwind CSS, OKLCH Color Tokens | Modern Indigo & Emerald palette, Dark/Light mode hydration |
+| **Charts & Data** | Recharts, Shadcn UI Chart components | Smooth Area Chart, Custom Glassmorphism Tooltips, Reference Lines |
+| **Backend REST API** | NestJS 11, Express, TypeScript | Modular Architecture, Guards, Interceptors, Swagger OpenAPI |
+| **Database & ORM** | PostgreSQL 16, Prisma ORM 7 | Transactional queries, strict migrations, connection pooling |
+| **Cache & Async Queue** | Redis 7, BullMQ | L2 response caching, rate limiting, background notification jobs |
+| **Tooling & Package** | pnpm 9 (Workspaces), tsx | Fast monorepo builds, type-checking, cross-package linking |
+
+---
+
+## 🏗️ System Architecture
+
+```mermaid
+graph TD
+    User([User Browser / Client]) <-->|HTTPS / REST| NextApp[Next.js Web App - Port 3000]
+    NextApp <-->|JSON / JWT Auth| NestAPI[NestJS REST API - Port 3001]
+    
+    subgraph Core Infrastructure
+        NestAPI <-->|Prisma ORM| Postgres[(PostgreSQL 16 Database)]
+        NestAPI <-->|Cache & Session| Redis[(Redis 7 In-Memory Cache)]
+        NestAPI -->|Async Jobs| BullMQ[BullMQ Job Queue]
+        BullMQ --> Worker[BullMQ Worker App]
+    end
+    
+    Worker -->|Send Emails & Notifications| ExternalServices[Notification Services]
+```
+
+---
+
+## 📂 Repository Structure
 
 ```text
-launchflow/
+LunchFlow/
 ├── apps/
-│   ├── web/        # Next.js frontend
-│   ├── api/        # NestJS REST API
-│   └── worker/     # BullMQ background workers
+│   ├── web/                # Next.js 16 frontend application (Port 3000)
+│   ├── api/                # NestJS 11 REST API backend (Port 3001)
+│   └── worker/             # BullMQ background job processing worker
 ├── packages/
-│   ├── shared/     # Shared utilities (tax/total calc, pagination)
-│   ├── types/      # Shared domain types
-│   └── config/     # Shared ESLint / Prettier configs
-├── infrastructure/
-│   ├── docker/
-│   ├── kubernetes/
-│   └── nginx/
-├── docs/           # Architecture, API, database, ADRs
-├── docker-compose.yml
-├── package.json
-└── README.md
+│   ├── shared/             # Shared utilities (currency formatting, tax, math)
+│   ├── types/              # Monorepo TypeScript interfaces & domain DTOs
+│   └── config/             # Shared ESLint, Prettier, and TypeScript configs
+├── docs/                   # System documentation & improvement plan
+├── product.csv             # Sample product catalog CSV dataset
+├── cus.csv                 # Sample customer directory CSV dataset
+├── docker-compose.yml      # Local infrastructure orchestrator (Postgres + Redis)
+└── pnpm-workspace.yaml     # pnpm Monorepo configuration
 ```
 
-## Local Setup
+---
 
-Requirements: Node 20+, pnpm 9+, Docker.
+## ⚡ Quick Start & Installation
+
+### Prerequisites
+
+Ensure you have the following installed on your machine:
+- **Node.js**: `v20.0.0` or higher
+- **pnpm**: `v9.0.0` or higher
+- **Docker & Docker Compose** (for PostgreSQL and Redis containers)
+
+### 1. Clone & Install Dependencies
 
 ```bash
-# 1. Install dependencies
+git clone https://github.com/Incroel/lunchflow.git
+cd lunchflow
 pnpm install
+```
 
-# 2. Start infrastructure (PostgreSQL + Redis)
+### 2. Launch Infrastructure Services
+
+Start PostgreSQL and Redis in detached mode:
+
+```bash
 docker compose up -d
+```
 
-# 3. Start all apps in dev mode
+### 3. Database Migration & Seed Simulation
+
+Initialize the database schema and populate with rich seed data from `product.csv` and `cus.csv`:
+
+```bash
+# Run Prisma migrations
+pnpm --filter @launchflow/api prisma:migrate
+
+# Seed database with sample products, customers, 14-day orders, invoices, and payments
+npx tsx apps/api/prisma/seed.ts
+```
+
+### 4. Start Development Applications
+
+Launch all monorepo applications in watch mode:
+
+```bash
 pnpm dev
-# or individually:
-pnpm dev:web      # http://localhost:3000
-pnpm dev:api      # http://localhost:3001
-pnpm dev:worker
 ```
 
-Copy `.env.example` to `.env` and adjust values as needed.
+- **Frontend Application**: `http://localhost:3000`
+- **REST API Backend**: `http://localhost:3001`
+- **Worker Process**: Background worker listening to BullMQ queues
 
-### Database (optional for dev)
+---
+
+## 🔐 Default Admin Credentials
+
+For testing and reviewing the populated operational dashboard:
+
+| Property | Value |
+| :--- | :--- |
+| **Login URL** | `http://localhost:3000/login` |
+| **Admin Email** | `admin@demo.com` |
+| **Admin Password** | `admin1234` |
+| **Organization Workspace** | `Demo Company` |
+
+---
+
+## 📄 CSV Bulk Import Specifications
+
+LunchFlow includes an intelligent CSV importer with header auto-matching:
+
+### `product.csv` Sample Header Structure
+```csv
+Name,Price,Stock,Description
+Deluxe Bento Box,14.99,45,Grilled teriyaki chicken with jasmine rice and sides
+Matcha Latte,4.50,120,Organic ceremonial grade Japanese matcha with oat milk
+Salmon Poke Bowl,16.50,30,Fresh Atlantic salmon with ponzu dressing
+```
+
+### `cus.csv` Sample Header Structure
+```csv
+Name,Email,Phone,Address,Notes
+Acme Corporation,contact@acme.com,+1-555-0100,100 Tech Blvd,Corporate executive account
+Sterling Cooper,reception@sterlingcooper.com,+1-555-1900,405 Lexington Ave,Daily lunch allowance
+```
+
+---
+
+## 🛠️ Workspace Commands
+
+Execute commands across workspace packages from the root directory:
 
 ```bash
-pnpm --filter @launchflow/api prisma:migrate    # create/apply the migration
-pnpm --filter @launchflow/api prisma:seed       # seed roles and permissions
+# Type-check all packages across monorepo
+pnpm typecheck
+
+# Lint all codebases
+pnpm lint
+
+# Build all applications for production
+pnpm build
+
+# Format codebase with Prettier
+pnpm format
 ```
 
-## Available Commands
+---
 
-```bash
-pnpm dev          # run all apps in watch mode
-pnpm build        # build all apps and packages
-pnpm lint         # lint all apps and packages
-pnpm typecheck    # type-check all apps and packages
-pnpm format       # format with Prettier
-```
+## 📜 License
 
-## Roadmap / Phases
+This project is open-source software licensed under the [MIT License](./LICENSE).
 
-See `docs/architecture.md` for the phase breakdown. Current status: **Phase 3 — Tenant context from JWT** (done).
+---
 
-| Phase | Scope |
-| --- | --- |
-| 0 | Project setup, monorepo, Docker Compose (done) |
-| 1 | Authentication (done) |
-| 2 | Organizations (done) |
-| 3 | Multi-tenant authorization (done) |
-| 4-8 | Products, Customers, Orders, Invoices, Payments |
-| 9+ | Redis, background jobs, notifications, WebSockets, analytics, audit logs, security, testing, Docker, CI/CD, Kubernetes, monitoring |
+<div align="center">
+  <sub>Built with ❤️ by the LunchFlow Engineering Team</sub>
+</div>

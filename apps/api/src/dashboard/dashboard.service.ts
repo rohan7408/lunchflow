@@ -91,9 +91,9 @@ export class DashboardService {
         where: {
           tenantId,
           status: PaymentStatus.SUCCEEDED,
-          paidAt: { gte: since },
+          createdAt: { gte: since },
         },
-        select: { amount: true, paidAt: true },
+        select: { amount: true, createdAt: true, paidAt: true },
       }),
     ]);
 
@@ -164,11 +164,11 @@ export class DashboardService {
 }
 
 function buildDailySeries(
-  payments: { amount: Prisma.Decimal; paidAt: Date | null }[],
+  payments: { amount: Prisma.Decimal; createdAt: Date; paidAt: Date | null }[],
 ): { date: string; total: number }[] {
   const totals = new Map<string, number>();
   for (const payment of payments) {
-    const key = toDateKey(payment.paidAt ?? new Date());
+    const key = toDateKey(payment.paidAt ?? payment.createdAt);
     totals.set(
       key,
       roundToCents((totals.get(key) ?? 0) + payment.amount.toNumber()),

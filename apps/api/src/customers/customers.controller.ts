@@ -37,6 +37,15 @@ export class CustomersController {
     return this.customers.create(tenantId, user.id, dto);
   }
 
+  @Post('bulk')
+  bulkCreate(
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() items: CreateCustomerDto[],
+  ) {
+    return this.customers.bulkCreate(tenantId, user.id, items);
+  }
+
   @Get()
   list(@CurrentTenant() tenantId: string, @Query() query: QueryCustomersDto) {
     return this.customers.list(tenantId, query);

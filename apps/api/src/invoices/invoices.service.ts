@@ -15,6 +15,7 @@ import {
 } from '../generated/prisma/client';
 import { OrganizationsService } from '../organizations/organizations.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { QueuesService } from '../queues/queues.service';
 import { RedisCacheService } from '../redis/redis-cache.service';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
 import { InvoiceSort, QueryInvoicesDto } from './dto/query-invoices.dto';
@@ -34,6 +35,7 @@ export class InvoicesService {
     private readonly prisma: PrismaService,
     private readonly organizations: OrganizationsService,
     private readonly cache: RedisCacheService,
+    private readonly queues: QueuesService,
   ) {}
 
   async create(tenantId: string, userId: string, dto: CreateInvoiceDto) {
@@ -89,6 +91,28 @@ export class InvoicesService {
       })
       .then(async (result) => {
         await this.cache.invalidateTenant(tenantId);
+        return result;
+      })
+      .then(async (result) => {
+        const invoice = result.invoice;
+        await this.queues.enqueueInvoice({
+          invoiceId: invoice.id,
+          tenantId,
+          number: invoice.number,
+          customerName: invoice.customer.name,
+          customerEmail: invoice.customer.email,
+          issuedAt: invoice.issuedAt ? invoice.issuedAt.toISOString() : null,
+          dueDate: invoice.dueDate ? invoice.dueDate.toISOString() : null,
+          items: invoice.items.map((item) => ({
+            description: item.description,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            amount: item.amount,
+          })),
+          subtotal: invoice.subtotal,
+          tax: invoice.tax,
+          total: invoice.total,
+        });
         return result;
       });
   }

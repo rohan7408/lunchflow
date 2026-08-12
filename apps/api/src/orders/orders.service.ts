@@ -7,6 +7,7 @@ import {
   buildPagination,
   calculateTax,
   calculateTotal,
+  NOTIFICATION_JOBS,
   roundToCents,
 } from '@launchflow/shared';
 
@@ -19,6 +20,7 @@ import {
 } from '../generated/prisma/client';
 import { OrganizationsService } from '../organizations/organizations.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { QueuesService } from '../queues/queues.service';
 import { RedisCacheService } from '../redis/redis-cache.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { OrderSort, QueryOrdersDto } from './dto/query-orders.dto';
@@ -37,6 +39,7 @@ export class OrdersService {
     private readonly prisma: PrismaService,
     private readonly organizations: OrganizationsService,
     private readonly cache: RedisCacheService,
+    private readonly queues: QueuesService,
   ) {}
 
   async create(tenantId: string, userId: string, dto: CreateOrderDto) {
@@ -46,6 +49,7 @@ export class OrdersService {
       try {
         const result = await this.createOnce(tenantId, userId, dto);
         await this.cache.invalidateTenant(tenantId);
+        await this.notifyOrderCreated(tenantId, result.order);
         return result;
       } catch (error) {
         if (!isUniqueNumberError(error) || attempt === 2) {
@@ -54,6 +58,24 @@ export class OrdersService {
       }
     }
     throw new BadRequestException('Could not create the order');
+  }
+
+  private async notifyOrderCreated(
+    tenantId: string,
+    order: ReturnType<OrdersService['toPublic']>,
+  ): Promise<void> {
+    await this.queues.enqueueNotification(NOTIFICATION_JOBS.orderCreated, {
+      tenantId,
+      type: NOTIFICATION_JOBS.orderCreated,
+      title: 'New order',
+      body: `Order ${order.number} (${order.customer.name}) for ${order.total} was created.`,
+      metadata: {
+        orderId: order.id,
+        number: order.number,
+        total: order.total,
+        customerId: order.customerId,
+      },
+    });
   }
 
   private async createOnce(

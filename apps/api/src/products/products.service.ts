@@ -3,11 +3,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { buildPagination } from '@launchflow/shared';
+import { buildPagination, NOTIFICATION_JOBS } from '@launchflow/shared';
 
 import { Product, Prisma, UserRole } from '../generated/prisma/client';
 import { OrganizationsService } from '../organizations/organizations.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { QueuesService } from '../queues/queues.service';
 import { RedisCacheService } from '../redis/redis-cache.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { ProductSort, QueryProductsDto } from './dto/query-products.dto';
@@ -21,6 +22,7 @@ export class ProductsService {
     private readonly prisma: PrismaService,
     private readonly organizations: OrganizationsService,
     private readonly cache: RedisCacheService,
+    private readonly queues: QueuesService,
   ) {}
 
   async create(tenantId: string, userId: string, dto: CreateProductDto) {
@@ -41,7 +43,37 @@ export class ProductsService {
     });
 
     await this.cache.invalidateTenant(tenantId);
+    await this.notifyLowStock(tenantId, product);
     return { product: this.toPublic(product) };
+  }
+
+  async bulkCreate(
+    tenantId: string,
+    userId: string,
+    items: CreateProductDto[],
+  ) {
+    await this.requireManage(tenantId, userId);
+    if (!Array.isArray(items) || items.length === 0) {
+      throw new BadRequestException('No product items provided for bulk creation');
+    }
+
+    const created = await this.prisma.$transaction(
+      items.map((dto) =>
+        this.prisma.product.create({
+          data: {
+            tenantId,
+            name: dto.name,
+            description: dto.description,
+            price: dto.price,
+            stock: dto.stock ?? 0,
+            lowStockThreshold: dto.lowStockThreshold ?? 5,
+          },
+        }),
+      ),
+    );
+
+    await this.cache.invalidateTenant(tenantId);
+    return { count: created.length, products: created.map((p) => this.toPublic(p)) };
   }
 
   async list(tenantId: string, query: QueryProductsDto) {
@@ -123,6 +155,7 @@ export class ProductsService {
     });
 
     await this.cache.invalidateTenant(tenantId);
+    await this.notifyLowStock(tenantId, updated);
     return { product: this.toPublic(updated) };
   }
 
@@ -170,6 +203,23 @@ export class ProductsService {
         'Category does not exist in this organization',
       );
     }
+  }
+
+  private async notifyLowStock(tenantId: string, product: Product): Promise<void> {
+    if (product.stock > product.lowStockThreshold) {
+      return;
+    }
+    await this.queues.enqueueNotification(NOTIFICATION_JOBS.lowStock, {
+      tenantId,
+      type: NOTIFICATION_JOBS.lowStock,
+      title: 'Low stock alert',
+      body: `"${product.name}" is low on stock (${product.stock} left).`,
+      metadata: {
+        productId: product.id,
+        stock: product.stock,
+        lowStockThreshold: product.lowStockThreshold,
+      },
+    });
   }
 
   private toPublic(product: Product) {

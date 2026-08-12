@@ -4,6 +4,7 @@ import {
   createCustomerRequest,
   deleteCustomerRequest,
   listCustomersRequest,
+  bulkCreateCustomersRequest,
 } from "./api";
 import { createCustomerSchema, type CreateCustomerInput } from "./schemas";
 
@@ -40,4 +41,18 @@ export async function deleteCustomerAction(
 
 export async function loadCustomersAction(query?: string) {
   return listCustomersRequest(query);
+}
+
+export async function bulkCreateCustomersAction(items: {
+  name: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  notes?: string;
+}[]): Promise<CustomerActionResult & { count?: number }> {
+  const result = await bulkCreateCustomersRequest(items);
+  if (!result.ok) {
+    return { error: result.error };
+  }
+  return { ok: true, count: result.data.count };
 }

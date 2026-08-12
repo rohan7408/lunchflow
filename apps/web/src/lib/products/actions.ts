@@ -1,7 +1,12 @@
 "use server";
 
 import { createProductSchema, type CreateProductInput } from "./schemas";
-import { createProductRequest, deleteProductRequest, listProductsRequest } from "./api";
+import {
+  createProductRequest,
+  deleteProductRequest,
+  listProductsRequest,
+  bulkCreateProductsRequest,
+} from "./api";
 
 export type ProductActionResult = { error?: string; ok?: boolean };
 
@@ -36,4 +41,17 @@ export async function deleteProductAction(
 
 export async function loadProductsAction(query?: string) {
   return listProductsRequest(query);
+}
+
+export async function bulkCreateProductsAction(items: {
+  name: string;
+  description?: string;
+  price: number;
+  stock: number;
+}[]): Promise<ProductActionResult & { count?: number }> {
+  const result = await bulkCreateProductsRequest(items);
+  if (!result.ok) {
+    return { error: result.error };
+  }
+  return { ok: true, count: result.data.count };
 }

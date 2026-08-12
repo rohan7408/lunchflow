@@ -5,7 +5,6 @@ import { PassportModule } from '@nestjs/passport';
 
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
-import { MailService } from './mail.service';
 import { PasswordService } from './password.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { parseTtlMs } from './token.util';
@@ -30,9 +29,8 @@ import { TokensService } from './tokens.service';
     AuthService,
     TokensService,
     PasswordService,
-    MailService,
     JwtStrategy,
   ],
-  exports: [AuthService, MailService],
+  exports: [AuthService],
 })
 export class AuthModule {}
