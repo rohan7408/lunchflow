@@ -3,8 +3,24 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { Save, UserMinus, UserPlus } from "lucide-react";
 
 import { TextField } from "@/components/auth/text-field";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   inviteMemberAction,
   loadOrganizationAction,
@@ -75,8 +91,8 @@ export default function OrganizationPage() {
 
   if (!data) {
     return (
-      <main className="flex min-h-svh items-center justify-center bg-zinc-50 dark:bg-zinc-950">
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">Loading...</p>
+      <main className="flex min-h-svh items-center justify-center bg-background">
+        <p className="text-sm text-muted-foreground">Loading...</p>
       </main>
     );
   }
@@ -89,39 +105,36 @@ export default function OrganizationPage() {
   const myUserId = membership.userId;
 
   return (
-    <main className="min-h-svh bg-zinc-50 dark:bg-zinc-950">
-      <header className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6">
-          <div className="flex items-center gap-4">
-            <Link
-              href="/organizations"
-              className="text-sm font-medium text-zinc-500 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-            >
-              &larr; Organizations
-            </Link>
-            <span className="text-lg font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-              {organization.name}
-            </span>
-          </div>
-          <span className="rounded-full border border-zinc-300 px-3 py-1 text-xs font-medium text-zinc-600 dark:border-zinc-700 dark:text-zinc-300">
-            {roleLabel(role)}
-          </span>
-        </div>
-      </header>
-
-      <div className="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-10">
-        {notice ? (
-          <div
-            className={`rounded-xl border px-4 py-3 text-sm ${
-              notice.type === "success"
-                ? "border-green-200 bg-green-50 text-green-800 dark:border-green-900 dark:bg-green-950 dark:text-green-300"
-                : "border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
-            }`}
+    <div className="flex flex-col gap-6">
+      <div className="flex items-center justify-between">
+        <div className="min-w-0">
+          <Link
+            href="/organizations"
+            className="text-sm font-medium text-muted-foreground transition hover:text-foreground"
           >
-            {notice.text}
-          </div>
-        ) : null}
+            &larr; Organizations
+          </Link>
+          <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight">
+            {organization.name}
+          </h1>
+        </div>
+        <Badge variant="outline" className="shrink-0">
+          {roleLabel(role)}
+        </Badge>
+      </div>
+      {notice ? (
+        <div
+          className={`rounded-xl border px-4 py-3 text-sm ${
+            notice.type === "success"
+              ? "border-green-200 bg-green-50 text-green-800 dark:border-green-900 dark:bg-green-950 dark:text-green-300"
+              : "border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+          }`}
+        >
+          {notice.text}
+        </div>
+      ) : null}
 
+      <div className="grid items-start gap-6 lg:grid-cols-2">
         <SettingsCard
           organization={organization}
           editable={canEditSettings}
@@ -143,32 +156,32 @@ export default function OrganizationPage() {
             }
           />
         ) : null}
-
-        <MembersCard
-          members={members}
-          myUserId={myUserId}
-          manageable={canManageMembers}
-          onChangeRole={(userId, role) =>
-            runMutation(
-              () => updateMemberRoleAction(organization.id, userId, role),
-              "Member role updated",
-            )
-          }
-          onRemove={(userId) =>
-            runMutation(
-              () => removeMemberAction(organization.id, userId),
-              "Member removed",
-            )
-          }
-        />
-
-        {invitations.length > 0 ? <InvitationsCard invitations={invitations} /> : null}
       </div>
-    </main>
+
+      <MembersCard
+        members={members}
+        myUserId={myUserId}
+        manageable={canManageMembers}
+        onChangeRole={(userId, role) =>
+          runMutation(
+            () => updateMemberRoleAction(organization.id, userId, role),
+            "Member role updated",
+          )
+        }
+        onRemove={(userId) =>
+          runMutation(
+            () => removeMemberAction(organization.id, userId),
+            "Member removed",
+          )
+        }
+      />
+
+      {invitations.length > 0 ? <InvitationsCard invitations={invitations} /> : null}
+    </div>
   );
 }
 
-function Card({
+function CardSection({
   title,
   children,
 }: {
@@ -176,12 +189,14 @@ function Card({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-      <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-        {title}
-      </h2>
-      {children}
-    </section>
+    <Card className="bg-gradient-to-b from-card to-secondary/40 dark:to-secondary/30">
+      <CardHeader>
+        <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          {title}
+        </CardTitle>
+      </CardHeader>
+      <CardContent>{children}</CardContent>
+    </Card>
   );
 }
 
@@ -210,7 +225,7 @@ function SettingsCard({
   }
 
   return (
-    <Card title="Organization settings">
+    <CardSection title="Organization settings">
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <TextField
           name="name"
@@ -228,20 +243,17 @@ function SettingsCard({
           disabled={!editable}
         />
         {editable ? (
-          <button
-            type="submit"
-            disabled={pending}
-            className="self-end rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-300"
-          >
+          <Button type="submit" disabled={pending} className="self-end">
+            <Save />
             {pending ? "Saving..." : "Save changes"}
-          </button>
+          </Button>
         ) : (
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="text-xs text-muted-foreground">
             Only the owner can edit organization settings.
           </p>
         )}
       </form>
-    </Card>
+    </CardSection>
   );
 }
 
@@ -269,9 +281,12 @@ function InviteCard({
   }
 
   return (
-    <Card title="Invite member">
-      <form onSubmit={onSubmit} className="flex items-start gap-3">
-        <div className="flex-1">
+    <CardSection title="Invite member">
+      <form
+        onSubmit={onSubmit}
+        className="flex flex-col gap-3 sm:flex-row sm:items-end"
+      >
+        <div className="min-w-0 flex-1">
           <TextField
             name="invite-email"
             label="Email"
@@ -283,31 +298,29 @@ function InviteCard({
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">Role</span>
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value as InviteRole)}
-            className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none transition focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50 dark:focus:border-zinc-100 dark:focus:ring-zinc-100/10"
-          >
-            {inviteRoles.map((r) => (
-              <option key={r} value={r}>
-                {roleLabel(r)}
-              </option>
-            ))}
-          </select>
+          <span className="text-sm font-medium text-foreground">Role</span>
+          <Select value={role} onValueChange={(value) => setRole(value as InviteRole)}>
+            <SelectTrigger className="w-full sm:w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {inviteRoles.map((r) => (
+                <SelectItem key={r} value={r}>
+                  {roleLabel(r)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
-        <button
-          type="submit"
-          disabled={pending}
-          className="mt-6 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-300"
-        >
+        <Button type="submit" disabled={pending}>
+          <UserPlus />
           {pending ? "Sending..." : "Invite"}
-        </button>
+        </Button>
       </form>
       {error ? (
-        <p className="mt-3 text-sm text-red-600 dark:text-red-400">{error}</p>
+        <p className="mt-3 text-sm text-destructive">{error}</p>
       ) : null}
-    </Card>
+    </CardSection>
   );
 }
 
@@ -327,99 +340,110 @@ function MembersCard({
   const [pending, setPending] = useState<string | undefined>();
 
   return (
-    <Card title="Members">
-      <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+    <CardSection title="Members">
+      <ul className="divide-y divide-border">
         {members.map((member) => {
           const canAct = manageable && member.userId !== myUserId && member.role !== "OWNER";
           return (
-            <li key={member.id} className="flex items-center justify-between py-3">
-              <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-200 text-sm font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+            <li
+              key={member.id}
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-zinc-500 to-zinc-700 text-sm font-semibold text-white dark:from-zinc-300 dark:to-zinc-500 dark:text-zinc-900">
                   {member.user.name.charAt(0).toUpperCase()}
                 </div>
-                <div>
-                  <p className="text-sm font-medium text-zinc-900 dark:text-zinc-50">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">
                     {member.user.name}
                     {member.userId === myUserId ? (
-                      <span className="ml-2 text-xs text-zinc-400">(you)</span>
+                      <span className="ml-2 text-xs text-muted-foreground">(you)</span>
                     ) : null}
                   </p>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  <p className="truncate text-xs text-muted-foreground">
                     {member.user.email}
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 {canAct ? (
                   <>
-                    <select
+                    <Select
                       value={member.role}
                       disabled={pending === member.userId}
-                      onChange={(e) => {
+                      onValueChange={(value) => {
                         setPending(member.userId);
-                        void onChangeRole(member.userId, e.target.value as InviteRole);
+                        void onChangeRole(member.userId, value as InviteRole);
                         setPending(undefined);
                       }}
-                      className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-xs text-zinc-700 outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300"
                     >
-                      <option value="MANAGER">Manager</option>
-                      <option value="EMPLOYEE">Employee</option>
-                    </select>
-                    <button
+                      <SelectTrigger className="h-7 px-2 text-xs" aria-label="Member role">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="MANAGER">Manager</SelectItem>
+                        <SelectItem value="EMPLOYEE">Employee</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Button
                       type="button"
+                      variant="destructive"
+                      size="sm"
                       disabled={pending === member.userId}
                       onClick={() => {
                         setPending(member.userId);
                         void onRemove(member.userId);
                         setPending(undefined);
                       }}
-                      className="rounded-lg border border-red-200 px-2 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950"
                     >
+                      <UserMinus />
                       Remove
-                    </button>
+                    </Button>
                   </>
                 ) : (
-                  <span className="rounded-full border border-zinc-300 px-3 py-1 text-xs font-medium text-zinc-600 dark:border-zinc-700 dark:text-zinc-300">
-                    {roleLabel(member.role)}
-                  </span>
+                  <Badge variant="outline">{roleLabel(member.role)}</Badge>
                 )}
               </div>
             </li>
           );
         })}
       </ul>
-    </Card>
+    </CardSection>
   );
 }
 
 function InvitationsCard({ invitations }: { invitations: Invitation[] }) {
   return (
-    <Card title="Invitations">
-      <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+    <CardSection title="Invitations">
+      <ul className="divide-y divide-border">
         {invitations.map((invitation) => (
-          <li key={invitation.id} className="flex items-center justify-between py-3">
-            <div>
-              <p className="text-sm font-medium text-zinc-900 dark:text-zinc-50">
+          <li
+            key={invitation.id}
+            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3"
+          >
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">
                 {invitation.email}
               </p>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs text-muted-foreground">
                 {roleLabel(invitation.role)} &middot; invited {formatDate(invitation.createdAt)}
               </p>
             </div>
-            <span
-              className={`rounded-full border px-3 py-1 text-xs font-medium ${
+            <Badge
+              variant="outline"
+              className={
                 invitation.status === "PENDING"
                   ? "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300"
-                  : "border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"
-              }`}
+                  : ""
+              }
             >
               {invitation.status === "PENDING"
                 ? `Pending (expires ${formatDate(invitation.expiresAt)})`
                 : invitation.status.charAt(0) + invitation.status.slice(1).toLowerCase()}
-            </span>
+            </Badge>
           </li>
         ))}
       </ul>
-    </Card>
+    </CardSection>
   );
 }

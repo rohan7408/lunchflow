@@ -1,5 +1,6 @@
 import 'dotenv/config';
 
+import * as bcrypt from 'bcryptjs';
 import { PrismaPg } from '@prisma/adapter-pg';
 
 import { PrismaClient } from '../src/generated/prisma/client';
@@ -105,6 +106,47 @@ async function main(): Promise<void> {
     }
   }
 
+  const adminEmail = process.env.SEED_ADMIN_EMAIL ?? 'admin@demo.com';
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? 'admin1234';
+  const organizationName = process.env.SEED_ORG_NAME ?? 'Demo Company';
+
+  const organization = await prisma.organization.upsert({
+    where: { slug: 'demo-company' },
+    update: {},
+    create: { name: organizationName, slug: 'demo-company' },
+  });
+
+  const passwordHash = await bcrypt.hash(adminPassword, 12);
+  const admin = await prisma.user.upsert({
+    where: { email: adminEmail },
+    update: { passwordHash },
+    create: {
+      email: adminEmail,
+      name: 'Demo Admin',
+      passwordHash,
+      isEmailVerified: true,
+      isPlatformAdmin: true,
+    },
+  });
+
+  await prisma.organizationMember.upsert({
+    where: {
+      organizationId_userId: {
+        organizationId: organization.id,
+        userId: admin.id,
+      },
+    },
+    update: { role: 'OWNER', status: 'ACTIVE' },
+    create: {
+      organizationId: organization.id,
+      userId: admin.id,
+      role: 'OWNER',
+      status: 'ACTIVE',
+    },
+  });
+
+  console.log(`Seeded admin user: ${adminEmail} / ${adminPassword}`);
+  console.log(`Seeded organization: ${organizationName} (demo-company)`);
   console.log('Seeded roles and permissions');
 }
 

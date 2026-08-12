@@ -6,11 +6,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { EMAIL_JOBS } from '@launchflow/shared';
 
 import { UserRole } from '../generated/prisma/client';
-import { MailService } from '../auth/mail.service';
 import { generateToken, hashToken } from '../auth/token.util';
 import { PrismaService } from '../prisma/prisma.service';
+import { QueuesService } from '../queues/queues.service';
 import { AcceptInvitationDto } from './dto/accept-invitation.dto';
 import { InviteMemberDto } from './dto/invite-member.dto';
 import { OrganizationsService } from './organizations.service';
@@ -22,7 +23,7 @@ export class InvitationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly organizations: OrganizationsService,
-    private readonly mail: MailService,
+    private readonly queues: QueuesService,
     private readonly config: ConfigService,
   ) {}
 
@@ -76,7 +77,7 @@ export class InvitationsService {
     });
 
     const acceptUrl = `${this.config.get<string>('FRONTEND_URL', 'http://localhost:3000')}/accept-invitation?token=${token}`;
-    await this.mail.send({
+    await this.queues.sendEmail(EMAIL_JOBS.sendInvitation, {
       to: email,
       subject: 'You have been invited to join an organization',
       text: `You have been invited to join an organization on LaunchFlow.\nAccept the invitation using this link (valid for 7 days):\n${acceptUrl}`,

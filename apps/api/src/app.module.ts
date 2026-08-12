@@ -16,6 +16,7 @@ import { OrdersModule } from './orders/orders.module';
 import { PaymentsModule } from './payments/payments.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProductsModule } from './products/products.module';
+import { QueuesModule } from './queues/queues.module';
 import { REDIS } from './redis/redis.constants';
 import { RedisModule } from './redis/redis.module';
 import { TenantModule } from './tenant/tenant.module';
@@ -26,6 +27,7 @@ import { TenantModule } from './tenant/tenant.module';
       isGlobal: true,
     }),
     RedisModule,
+    QueuesModule,
     ThrottlerModule.forRootAsync({
       inject: [REDIS],
       useFactory: (redis: Redis) => {

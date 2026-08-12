@@ -80,7 +80,7 @@ pnpm format       # format with Prettier
 
 ## Roadmap / Phases
 
-See `docs/architecture.md` for the phase breakdown. Current status: **Phase 3 — Tenant context from JWT** (done).
+See `docs/architecture.md` for the phase breakdown. Current status: **Phase 10 — Redis caching and rate limiting** (done).
 
 | Phase | Scope |
 | --- | --- |
@@ -88,5 +88,11 @@ See `docs/architecture.md` for the phase breakdown. Current status: **Phase 3 �
 | 1 | Authentication (done) |
 | 2 | Organizations (done) |
 | 3 | Multi-tenant authorization (done) |
-| 4-8 | Products, Customers, Orders, Invoices, Payments |
-| 9+ | Redis, background jobs, notifications, WebSockets, analytics, audit logs, security, testing, Docker, CI/CD, Kubernetes, monitoring |
+| 4 | Products (done) |
+| 5 | Customers (done) |
+| 6 | Orders (done) |
+| 7 | Invoices (done) |
+| 8 | Payments (done) |
+| 9 | Dashboard (done) |
+| 10 | Redis caching and rate limiting (done) |
+| 11+ | BullMQ background jobs, notifications, WebSockets, analytics, audit logs, security, testing, Docker, CI/CD, Kubernetes, monitoring |

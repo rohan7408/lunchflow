@@ -10,11 +10,25 @@ const PUBLIC_ONLY_PATHS = [
   "/reset-password",
 ];
 
+const PROTECTED_PATHS = [
+  "/dashboard",
+  "/products",
+  "/customers",
+  "/orders",
+  "/invoices",
+  "/payments",
+  "/organizations",
+];
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const hasSession = request.cookies.has(ACCESS_TOKEN_COOKIE);
 
-  if (pathname.startsWith("/dashboard") && !hasSession) {
+  const isProtected = PROTECTED_PATHS.some(
+    (path) => pathname === path || pathname.startsWith(`${path}/`),
+  );
+
+  if (isProtected && !hasSession) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("next", pathname);
@@ -31,6 +45,12 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     "/dashboard/:path*",
+    "/products/:path*",
+    "/customers/:path*",
+    "/orders/:path*",
+    "/invoices/:path*",
+    "/payments/:path*",
+    "/organizations/:path*",
     "/login",
     "/register",
     "/forgot-password",

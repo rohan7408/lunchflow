@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { Building2 } from "lucide-react";
 
 import { TextField } from "@/components/auth/text-field";
+import { Button } from "@/components/ui/button";
 import {
   createOrganizationAction,
   type OrgActionResult,
@@ -56,13 +58,10 @@ export function NewOrganizationForm() {
         </p>
       ) : null}
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-300"
-      >
+      <Button type="submit" disabled={pending}>
+        <Building2 />
         {pending ? "Creating..." : "Create organization"}
-      </button>
+      </Button>
     </form>
   );
 }

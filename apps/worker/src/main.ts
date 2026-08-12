@@ -1,42 +1,67 @@
 import 'dotenv/config';
 
-import { Worker } from 'bullmq';
+import { AnalyticsJobData, EmailJobData, InvoiceEmailJobData, NotificationJobData, QUEUE_NAMES, QueueName } from '@launchflow/shared';
+import { Job, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 
-import { QUEUES, QUEUE_PREFIX, REDIS_URL } from './config';
+import { QUEUE_PREFIX, REDIS_URL } from './config';
+import { processAnalyticsJob } from './jobs/analytics.processor';
+import { processEmailJob } from './jobs/email.processor';
+import { processInvoiceJob } from './jobs/invoice.processor';
+import { processNotificationJob } from './jobs/notification.processor';
 
 const connection = new Redis(REDIS_URL, {
   maxRetriesPerRequest: null,
 });
 
-const workers: Worker[] = [];
+type Processor = (job: Job) => Promise<void>;
 
-const workerOptions = {
-  connection,
-  prefix: QUEUE_PREFIX,
+const CONCURRENCY: Record<QueueName, number> = {
+  [QUEUE_NAMES.email]: 5,
+  [QUEUE_NAMES.invoice]: 2,
+  [QUEUE_NAMES.notification]: 5,
+  [QUEUE_NAMES.analytics]: 1,
 };
 
-async function startWorker(): Promise<void> {
-  const emailWorker = new Worker(
-    QUEUES.email,
-    async (job) => {
-      console.log(`[email] processing job ${job.id}: ${job.name}`);
-    },
-    workerOptions,
-  );
+const workers: Worker[] = [];
 
-  const invoiceWorker = new Worker(
-    QUEUES.invoice,
-    async (job) => {
-      console.log(`[invoice] processing job ${job.id}: ${job.name}`);
-    },
-    workerOptions,
-  );
+function processors(queue: QueueName): Processor {
+  switch (queue) {
+    case QUEUE_NAMES.email:
+      return (job) => processEmailJob(job as Job<EmailJobData>);
+    case QUEUE_NAMES.invoice:
+      return (job) => processInvoiceJob(job as Job<InvoiceEmailJobData>);
+    case QUEUE_NAMES.notification:
+      return (job) => processNotificationJob(job as Job<NotificationJobData>);
+    case QUEUE_NAMES.analytics:
+      return (job) => processAnalyticsJob(job as Job<AnalyticsJobData>);
+  }
+}
 
-  workers.push(emailWorker, invoiceWorker);
+function startWorker(queue: QueueName): Worker {
+  const worker = new Worker(queue, processors(queue), {
+    connection,
+    prefix: QUEUE_PREFIX,
+    concurrency: CONCURRENCY[queue],
+  });
 
+  worker.on('failed', (job, error) => {
+    console.error(
+      `[worker] job failed (${queue}/${job?.name}, attempts ${job?.attemptsMade})`,
+      error.message,
+    );
+  });
+
+  return worker;
+}
+
+function startWorkers(): void {
+  const queues = Object.values(QUEUE_NAMES);
+  for (const queue of queues) {
+    workers.push(startWorker(queue));
+  }
   console.log(
-    `[worker] listening on queues: ${Object.values(QUEUES).join(', ')} (prefix: ${QUEUE_PREFIX})`,
+    `[worker] listening on queues: ${queues.join(', ')} (prefix: ${QUEUE_PREFIX})`,
   );
 }
 
@@ -53,7 +78,4 @@ function shutdown(): void {
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 
-startWorker().catch((err) => {
-  console.error('[worker] failed to start', err);
-  process.exit(1);
-});
+startWorkers();

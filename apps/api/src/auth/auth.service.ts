@@ -6,14 +6,15 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { EMAIL_JOBS } from '@launchflow/shared';
 
 import { User } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { QueuesService } from '../queues/queues.service';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
-import { MailService } from './mail.service';
 import { PasswordService } from './password.service';
 import { generateToken, hashToken } from './token.util';
 import { TokensService } from './tokens.service';
@@ -26,7 +27,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly password: PasswordService,
     private readonly tokens: TokensService,
-    private readonly mail: MailService,
+    private readonly queues: QueuesService,
     private readonly config: ConfigService,
   ) {}
 
@@ -157,7 +158,7 @@ export class AuthService {
     });
 
     const resetUrl = `${this.frontendUrl()}/auth/reset-password?token=${token}`;
-    await this.mail.send({
+    await this.queues.sendEmail(EMAIL_JOBS.sendPasswordReset, {
       to: user.email,
       subject: 'Reset your LaunchFlow password',
       text: `Reset your password using this link (valid for 24 hours):\n${resetUrl}`,
@@ -223,7 +224,7 @@ export class AuthService {
     });
 
     const verifyUrl = `${this.frontendUrl()}/auth/verify-email?token=${token}`;
-    await this.mail.send({
+    await this.queues.sendEmail(EMAIL_JOBS.sendVerification, {
       to: user.email,
       subject: 'Verify your LaunchFlow email',
       text: `Verify your email using this link (valid for 24 hours):\n${verifyUrl}`,
