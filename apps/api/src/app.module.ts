@@ -13,6 +13,8 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { InvoicesModule } from './invoices/invoices.module';
 import { OrganizationsModule } from './organizations/organizations.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { SubscriptionsModule } from './subscriptions/subscriptions.module';
+import { AdminModule } from './admin/admin.module';
 import { OrdersModule } from './orders/orders.module';
 import { PaymentsModule } from './payments/payments.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -60,6 +62,8 @@ import { TenantModule } from './tenant/tenant.module';
     PaymentsModule,
     DashboardModule,
     NotificationsModule,
+    SubscriptionsModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [

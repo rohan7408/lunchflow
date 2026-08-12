@@ -20,6 +20,8 @@ import { RedisCacheService } from '../redis/redis-cache.service';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
 import { InvoiceSort, QueryInvoicesDto } from './dto/query-invoices.dto';
 
+import { SubscriptionLimitService } from '../subscriptions/subscription-limit.service';
+
 const INVOICE_INCLUDE = {
   items: true,
   customer: { select: { id: true, name: true, email: true } },
@@ -36,10 +38,12 @@ export class InvoicesService {
     private readonly organizations: OrganizationsService,
     private readonly cache: RedisCacheService,
     private readonly queues: QueuesService,
+    private readonly subscriptionLimits: SubscriptionLimitService,
   ) {}
 
   async create(tenantId: string, userId: string, dto: CreateInvoiceDto) {
     await this.requireManage(tenantId, userId);
+    await this.subscriptionLimits.assertCanCreateInvoice(tenantId);
 
     const order = await this.prisma.order.findFirst({
       where: { id: dto.orderId, tenantId },

@@ -16,6 +16,22 @@ export class OrganizationsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(userId: string, dto: CreateOrganizationDto) {
+    const ownedOrgsCount = await this.prisma.organizationMember.count({
+      where: { userId, role: UserRole.OWNER, status: 'ACTIVE' },
+    });
+    if (ownedOrgsCount >= 1) {
+      const members = await this.prisma.organizationMember.findMany({
+        where: { userId, role: UserRole.OWNER, status: 'ACTIVE' },
+        include: { organization: true },
+      });
+      const hasPremium = members.some((m) => m.organization.plan === 'PREMIUM');
+      if (!hasPremium) {
+        throw new ForbiddenException(
+          'FREE plan allows a maximum of 1 Organization workspace. Upgrade to PREMIUM to create unlimited workspaces.',
+        );
+      }
+    }
+
     if (dto.slug) {
       const taken = await this.prisma.organization.findUnique({
         where: { slug: dto.slug },

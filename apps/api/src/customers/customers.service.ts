@@ -11,16 +11,20 @@ import { UpdateCustomerDto } from './dto/update-customer.dto';
 
 const LIST_CACHE_TTL_SECONDS = 30;
 
+import { SubscriptionLimitService } from '../subscriptions/subscription-limit.service';
+
 @Injectable()
 export class CustomersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly organizations: OrganizationsService,
     private readonly cache: RedisCacheService,
+    private readonly subscriptionLimits: SubscriptionLimitService,
   ) {}
 
   async create(tenantId: string, userId: string, dto: CreateCustomerDto) {
     await this.requireManage(tenantId, userId);
+    await this.subscriptionLimits.assertCanCreateCustomer(tenantId, 1);
 
     const customer = await this.prisma.customer.create({
       data: {
@@ -46,6 +50,7 @@ export class CustomersService {
     if (!Array.isArray(items) || items.length === 0) {
       throw new BadRequestException('No customer items provided for bulk creation');
     }
+    await this.subscriptionLimits.assertCanCreateCustomer(tenantId, items.length);
 
     const created = await this.prisma.$transaction(
       items.map((dto) =>

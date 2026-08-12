@@ -18,9 +18,11 @@ import {
   Zap,
   Sparkles,
   ChevronRight,
+  ShieldAlert,
   X,
 } from "lucide-react";
 
+import { UpgradeModal } from "@/components/subscriptions/upgrade-modal";
 import { NotificationsPopover } from "@/components/notifications/notifications-popover";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -220,13 +222,35 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               </li>
             );
           })}
+
+          {user?.isPlatformAdmin && (
+            <li className="mt-2 pt-2 border-t border-sidebar-border">
+              <Link
+                href="/admin"
+                onClick={closeDrawer}
+                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-bold text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20 transition-all border border-indigo-500/30"
+              >
+                <ShieldAlert className="h-4 w-4 text-indigo-400" />
+                <span>Super Admin Console</span>
+              </Link>
+            </li>
+          )}
         </ul>
       </nav>
 
-      {/* User Footer Profile */}
+      {/* Upgrade Banner & User Footer Profile */}
       {user ? (
-        <div className="border-t border-sidebar-border p-4 bg-sidebar">
-          <div className="flex items-center gap-3 mb-3">
+        <div className="border-t border-sidebar-border p-4 bg-sidebar flex flex-col gap-3">
+          <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-2.5 flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-400">
+                FREE Package (20 Limits)
+              </span>
+            </div>
+            <UpgradeModal triggerLabel="Contact Developer / Upgrade" triggerVariant="emerald" />
+          </div>
+
+          <div className="flex items-center gap-3">
             <Avatar className="h-9 w-9 border-2 border-indigo-500/30">
               <AvatarFallback className="bg-gradient-to-br from-indigo-600 to-emerald-500 text-white font-bold text-xs">
                 {user.name.charAt(0).toUpperCase()}

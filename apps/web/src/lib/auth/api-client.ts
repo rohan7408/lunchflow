@@ -13,6 +13,7 @@ export interface ApiUser {
   email: string;
   name: string;
   isEmailVerified: boolean;
+  isPlatformAdmin?: boolean;
 }
 
 interface LoginResponse {
