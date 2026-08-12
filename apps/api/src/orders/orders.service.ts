@@ -25,6 +25,8 @@ import { RedisCacheService } from '../redis/redis-cache.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { OrderSort, QueryOrdersDto } from './dto/query-orders.dto';
 
+import { SubscriptionLimitService } from '../subscriptions/subscription-limit.service';
+
 const ORDER_INCLUDE = {
   items: true,
   customer: { select: { id: true, name: true, email: true } },
@@ -40,10 +42,12 @@ export class OrdersService {
     private readonly organizations: OrganizationsService,
     private readonly cache: RedisCacheService,
     private readonly queues: QueuesService,
+    private readonly subscriptionLimits: SubscriptionLimitService,
   ) {}
 
   async create(tenantId: string, userId: string, dto: CreateOrderDto) {
     await this.organizations.requireMember(tenantId, userId);
+    await this.subscriptionLimits.assertCanCreateOrder(tenantId);
 
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {

@@ -14,6 +14,8 @@ import { CreateProductDto } from './dto/create-product.dto';
 import { ProductSort, QueryProductsDto } from './dto/query-products.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 
+import { SubscriptionLimitService } from '../subscriptions/subscription-limit.service';
+
 const LIST_CACHE_TTL_SECONDS = 30;
 
 @Injectable()
@@ -23,10 +25,12 @@ export class ProductsService {
     private readonly organizations: OrganizationsService,
     private readonly cache: RedisCacheService,
     private readonly queues: QueuesService,
+    private readonly subscriptionLimits: SubscriptionLimitService,
   ) {}
 
   async create(tenantId: string, userId: string, dto: CreateProductDto) {
     await this.requireManage(tenantId, userId);
+    await this.subscriptionLimits.assertCanCreateProduct(tenantId, 1);
     await this.validateCategory(tenantId, dto.categoryId);
 
     const product = await this.prisma.product.create({
@@ -56,6 +60,7 @@ export class ProductsService {
     if (!Array.isArray(items) || items.length === 0) {
       throw new BadRequestException('No product items provided for bulk creation');
     }
+    await this.subscriptionLimits.assertCanCreateProduct(tenantId, items.length);
 
     const created = await this.prisma.$transaction(
       items.map((dto) =>

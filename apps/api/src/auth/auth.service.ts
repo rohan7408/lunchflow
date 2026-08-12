@@ -262,6 +262,7 @@ export class AuthService {
       email: user.email,
       name: user.name,
       isEmailVerified: user.isEmailVerified,
+      isPlatformAdmin: user.isPlatformAdmin,
     };
   }
 }
