@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowRightLeft, Building2, Plus } from "lucide-react";
+import { ArrowRightLeft, Building2, Plus, CheckCircle2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -52,7 +52,7 @@ export default function OrganizationsPage() {
   if (orgs === undefined) {
     return (
       <main className="flex min-h-svh items-center justify-center bg-background">
-        <p className="text-sm text-muted-foreground">Loading...</p>
+        <p className="text-sm text-muted-foreground">Loading workspaces...</p>
       </main>
     );
   }
@@ -62,62 +62,74 @@ export default function OrganizationsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/60 pb-6">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Organizations
+          <h1 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight">
+            Organizations & Workspaces
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Workspaces you belong to
+            Manage your company workspaces, team members, and permissions
           </p>
         </div>
-        <Button asChild>
+        <Button asChild variant="indigo" className="font-semibold">
           <Link href="/organizations/new">
-            <Plus />
-            Create organization
+            <Plus className="h-4 w-4 mr-1" />
+            Create Workspace
           </Link>
         </Button>
       </div>
 
       {orgs.length === 0 ? (
-        <Card className="bg-gradient-to-b from-card to-secondary/40 dark:to-secondary/30">
-          <CardContent className="flex flex-col items-center gap-3 p-10 text-center">
-            <Building2 className="h-10 w-10 text-muted-foreground/40" />
-            <p className="text-sm text-muted-foreground">
-              You don&apos;t belong to any organization yet.
+        <Card>
+          <CardContent className="flex flex-col items-center gap-3 p-12 text-center">
+            <Building2 className="h-12 w-12 text-indigo-500/50 mb-2" />
+            <h3 className="font-heading text-lg font-bold">No Workspaces Found</h3>
+            <p className="text-sm text-muted-foreground max-w-sm">
+              You don&apos;t belong to any organization yet. Create your first workspace to start managing orders and lunch slips.
             </p>
-            <Button asChild>
+            <Button asChild variant="indigo" className="mt-4">
               <Link href="/organizations/new">
-                <Plus />
+                <Plus className="h-4 w-4 mr-1" />
                 Create your first organization
               </Link>
             </Button>
           </CardContent>
         </Card>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4">
           {orgs.map(({ organization, role }) => {
             const isActive = organization.id === activeOrgId;
             return (
-              <li
+              <div
                 key={organization.id}
-                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl border border-border bg-gradient-to-b from-card to-secondary/40 px-6 py-4 shadow-sm transition hover:shadow dark:to-secondary/30"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl border border-border bg-card/60 shadow-xs hover:border-indigo-500/30 transition-all"
               >
                 <Link
                   href={`/organizations/${organization.id}`}
-                  className="min-w-0"
+                  className="min-w-0 flex items-center gap-3 group"
                 >
-                  <p className="font-medium">{organization.name}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {organization.slug}
-                  </p>
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 text-white font-bold font-heading text-lg shadow-sm">
+                    {organization.name.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-heading text-base font-bold text-foreground group-hover:text-primary transition-colors">
+                      {organization.name}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      slug: {organization.slug}
+                    </p>
+                  </div>
                 </Link>
-                <div className="flex shrink-0 flex-wrap items-center gap-3">
-                  <Badge variant="outline">{roleLabel(role)}</Badge>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <Badge variant="indigo" className="text-xs font-semibold">
+                    {roleLabel(role)}
+                  </Badge>
+
                   {isActive ? (
-                    <Badge className="bg-green-100 text-green-700 hover:bg-green-100 dark:bg-green-950 dark:text-green-300">
-                      Active
+                    <Badge variant="emerald" className="text-xs px-3 py-1 font-semibold flex items-center gap-1">
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Active Workspace
                     </Badge>
                   ) : (
                     <Button
@@ -126,18 +138,19 @@ export default function OrganizationsPage() {
                       size="sm"
                       disabled={switching === organization.id}
                       onClick={() => void makeActive(organization.id)}
+                      className="gap-1.5 text-xs"
                     >
-                      <ArrowRightLeft />
+                      <ArrowRightLeft className="h-3.5 w-3.5" />
                       {switching === organization.id
                         ? "Switching..."
-                        : "Make active"}
+                        : "Make Active"}
                     </Button>
                   )}
                 </div>
-              </li>
+              </div>
             );
           })}
-        </ul>
+        </div>
       )}
     </div>
   );

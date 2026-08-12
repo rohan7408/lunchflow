@@ -56,3 +56,16 @@ export async function deleteCustomerRequest(id: string) {
   }
   return result;
 }
+
+export async function bulkCreateCustomersRequest(items: {
+  name: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  notes?: string;
+}[]) {
+  return authedRequestDetailed<{ count: number; customers: Customer[] }>("/customers/bulk", {
+    method: "POST",
+    body: JSON.stringify(items),
+  });
+}

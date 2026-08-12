@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { FileText, Printer, Trash2 } from "lucide-react";
+import { FileText, Printer, Trash2, FileSpreadsheet, Plus, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { TextField } from "@/components/auth/text-field";
 import { printInvoiceSlip } from "@/components/slips/print";
@@ -13,7 +13,24 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  CardDescription,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table";
 import {
   Select,
   SelectContent,
@@ -39,6 +56,7 @@ import { loadOrdersAction } from "@/lib/orders/actions";
 import type { Order } from "@/lib/orders/api";
 
 type Notice = { type: "error" | "success"; text: string } | undefined;
+const ITEMS_PER_PAGE = 8;
 
 function formatPrice(value: number): string {
   return new Intl.NumberFormat("en-US", {
@@ -49,12 +67,12 @@ function formatPrice(value: number): string {
 
 export default function InvoicesPage() {
   const router = useRouter();
-  const [pageData, setPageData] = useState<InvoicePage | null | undefined>(
-    undefined,
-  );
+  const [pageData, setPageData] = useState<InvoicePage | null | undefined>(undefined);
+  const [currentPage, setCurrentPage] = useState(1);
   const [notice, setNotice] = useState<Notice>();
   const [canManage, setCanManage] = useState(false);
   const [orgName, setOrgName] = useState("");
+  const [dialogOpen, setDialogOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -102,7 +120,7 @@ export default function InvoicesPage() {
   if (pageData === undefined) {
     return (
       <main className="flex min-h-svh items-center justify-center bg-background">
-        <p className="text-sm text-muted-foreground">Loading...</p>
+        <p className="text-sm text-muted-foreground">Loading invoices...</p>
       </main>
     );
   }
@@ -111,72 +129,153 @@ export default function InvoicesPage() {
     return null;
   }
 
+  const totalPages = Math.ceil(pageData.data.length / ITEMS_PER_PAGE) || 1;
+  const paginatedInvoices = pageData.data.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  );
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">Invoices</h1>
-        <span className="text-sm text-muted-foreground">
-          {pageData.meta.total} total
-        </span>
+      {/* Header Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-6">
+        <div>
+          <h1 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight">
+            Invoices & Billing
+          </h1>
+          <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
+            Generate client billing statements, track due dates, and manage payment statuses
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {canManage && (
+            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="indigo" size="sm" className="font-semibold gap-1.5 text-xs">
+                  <Plus className="h-4 w-4" /> Generate Invoice
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Generate Invoice</DialogTitle>
+                  <DialogDescription>Select an order and set payment due date</DialogDescription>
+                </DialogHeader>
+                <CreateInvoiceForm
+                  onCreated={async () => {
+                    const res = await runMutation(async () => ({ ok: true }), "Invoice created successfully");
+                    if (res.ok) setDialogOpen(false);
+                    return res;
+                  }}
+                />
+              </DialogContent>
+            </Dialog>
+          )}
+
+          <Badge variant="indigo" className="text-xs px-3 py-1 font-semibold">
+            {pageData.meta.total} Total Invoices
+          </Badge>
+        </div>
       </div>
+
       {notice ? (
         <div
-          className={`rounded-xl border px-4 py-3 text-sm ${
+          className={`rounded-xl border px-4 py-3 text-sm font-medium transition-all ${
             notice.type === "success"
-              ? "border-green-200 bg-green-50 text-green-800 dark:border-green-900 dark:bg-green-950 dark:text-green-300"
-              : "border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/80 dark:bg-emerald-950 dark:text-emerald-300"
+              : "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900/80 dark:bg-rose-950 dark:text-rose-300"
           }`}
         >
           {notice.text}
         </div>
       ) : null}
 
-      <div className="grid items-start gap-6 lg:grid-cols-5">
-        {canManage ? (
-          <div className="lg:col-span-2">
-            <CreateInvoiceCard
-              onCreated={() =>
-                runMutation(async () => ({ ok: true }), "Invoice created")
-              }
-            />
-          </div>
-        ) : null}
+      {/* Main Invoice Table Card */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <FileSpreadsheet className="h-5 w-5 text-indigo-500" />
+            Invoice Registry
+          </CardTitle>
+          <CardDescription>Live record of customer billing statements and fulfillment status</CardDescription>
+        </CardHeader>
+        <CardContent className="p-0">
+          {paginatedInvoices.length === 0 ? (
+            <p className="py-16 text-center text-sm text-muted-foreground">
+              No invoices generated yet. Click "Generate Invoice" above to create your first statement.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/40">
+                    <TableHead className="w-[260px] text-xs font-bold uppercase tracking-wider">Invoice # / Customer</TableHead>
+                    <TableHead className="text-xs font-bold uppercase tracking-wider">Linked Order & Due Date</TableHead>
+                    <TableHead className="text-xs font-bold uppercase tracking-wider">Amount</TableHead>
+                    <TableHead className="text-xs font-bold uppercase tracking-wider">Status</TableHead>
+                    <TableHead className="text-right text-xs font-bold uppercase tracking-wider">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {paginatedInvoices.map((invoice) => (
+                    <InvoiceTableRow
+                      key={invoice.id}
+                      invoice={invoice}
+                      canManage={canManage}
+                      orgName={orgName}
+                      onChangeStatus={(id, status) =>
+                        runMutation(
+                          () => updateInvoiceStatusAction(id, status),
+                          `Invoice marked ${statusLabel(status)}`,
+                        )
+                      }
+                      onDelete={(id) =>
+                        runMutation(() => deleteInvoiceAction(id), "Invoice deleted successfully")
+                      }
+                    />
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
 
-        <Card className="bg-gradient-to-b from-card to-secondary/40 lg:col-span-3 dark:to-secondary/30">
-          <CardHeader>
-            <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Invoice list
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {pageData.data.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">
-                No invoices yet.
-              </p>
-            ) : (
-              <InvoiceList
-                invoices={pageData.data}
-                canManage={canManage}
-                orgName={orgName}
-                onChangeStatus={(id, status) =>
-                  runMutation(
-                    () => updateInvoiceStatusAction(id, status),
-                    `Invoice marked ${statusLabel(status)}`,
-                  )
-                }
-                onDelete={(id) =>
-                  runMutation(() => deleteInvoiceAction(id), "Invoice deleted")
-                }
-              />
-            )}
-          </CardContent>
-        </Card>
-      </div>
+          {/* Pagination Footer */}
+          {pageData.data.length > ITEMS_PER_PAGE && (
+            <div className="flex items-center justify-between border-t border-border px-6 py-4">
+              <span className="text-xs text-muted-foreground">
+                Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} to {Math.min(currentPage * ITEMS_PER_PAGE, pageData.data.length)} of {pageData.data.length} invoices
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="xs"
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="gap-1 text-xs"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" /> Previous
+                </Button>
+                <span className="text-xs font-semibold px-2">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="xs"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className="gap-1 text-xs"
+                >
+                  Next <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
 
-function CreateInvoiceCard({
+function CreateInvoiceForm({
   onCreated,
 }: {
   onCreated: () => Promise<InvoiceActionResult>;
@@ -219,63 +318,55 @@ function CreateInvoiceCard({
   }
 
   return (
-    <Card className="bg-gradient-to-b from-card to-secondary/40 dark:to-secondary/30">
-      <CardHeader>
-        <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-          New invoice
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={onSubmit} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-foreground">
-              Order
-            </span>
-            <Select value={orderId} onValueChange={setOrderId}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select an order" />
-              </SelectTrigger>
-              <SelectContent>
-                {orders.map((order) => (
-                  <SelectItem key={order.id} value={order.id}>
-                    {order.number} &middot; {order.customer.name} (
-                    {formatPrice(order.total)})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <span className="text-xs text-muted-foreground">
-              Only orders that don&apos;t have an invoice yet can be selected.
-            </span>
-          </div>
-          <TextField
-            name="invoice-due-date"
-            label="Due date"
-            type="date"
-            value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
-          />
-          <Button type="submit" disabled={pending} className="self-end">
-            <FileText />
-            {pending ? "Creating..." : "Create invoice"}
-          </Button>
-          {error ? (
-            <p className="text-sm text-destructive">{error}</p>
-          ) : null}
-        </form>
-      </CardContent>
-    </Card>
+    <form onSubmit={onSubmit} className="flex flex-col gap-4 mt-2">
+      <div className="flex flex-col gap-2">
+        <span className="font-heading text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Select Order
+        </span>
+        <Select value={orderId} onValueChange={setOrderId}>
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder="Select an active order" />
+          </SelectTrigger>
+          <SelectContent>
+            {orders.map((order) => (
+              <SelectItem key={order.id} value={order.id}>
+                {order.number} &middot; {order.customer.name} ({formatPrice(order.total)})
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <span className="text-[11px] text-muted-foreground">
+          Only orders without an existing invoice statement are listed.
+        </span>
+      </div>
+
+      <TextField
+        name="invoice-due-date"
+        label="Payment Due Date"
+        type="date"
+        value={dueDate}
+        onChange={(e) => setDueDate(e.target.value)}
+      />
+
+      <Button type="submit" variant="indigo" disabled={pending} className="w-full font-semibold mt-2">
+        <FileText className="h-4 w-4 mr-1" />
+        {pending ? "Generating Invoice..." : "Generate Invoice Statement"}
+      </Button>
+      {error ? (
+        <p className="text-sm font-medium text-rose-600 dark:text-rose-400">{error}</p>
+      ) : null}
+    </form>
   );
 }
 
-function InvoiceList({
-  invoices,
+function InvoiceTableRow({
+  invoice,
   canManage,
   orgName,
   onChangeStatus,
   onDelete,
 }: {
-  invoices: Invoice[];
+  invoice: Invoice;
   canManage: boolean;
   orgName: string;
   onChangeStatus: (id: string, status: InvoiceStatus) => Promise<InvoiceActionResult>;
@@ -284,88 +375,99 @@ function InvoiceList({
   const [pendingId, setPendingId] = useState<string | undefined>();
 
   return (
-    <ul className="divide-y divide-border">
-      {invoices.map((invoice) => (
-        <li
-          key={invoice.id}
-          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3"
-        >
-          <div className="min-w-0">
-            <p className="text-sm font-medium">{invoice.number} &middot; {invoice.customer.name}</p>
-            <p className="truncate text-xs text-muted-foreground">
-              Order {invoice.order.number}
-              {invoice.dueDate
-                ? ` &middot; due ${new Date(invoice.dueDate).toLocaleDateString()}`
-                : ""}
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <span className="font-medium">{formatPrice(invoice.total)}</span>
-            <StatusBadge status={invoice.status} />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => printInvoiceSlip(invoice, orgName)}
-            >
-              <Printer />
-              Print
-            </Button>
-            {canManage ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <Select
-                  value={invoice.status}
-                  disabled={pendingId === invoice.id}
-                  onValueChange={(status) => {
-                    setPendingId(invoice.id);
-                    void onChangeStatus(invoice.id, status as InvoiceStatus);
-                    setPendingId(undefined);
-                  }}
-                >
-                  <SelectTrigger className="h-7 px-2 text-xs" aria-label="Invoice status">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {invoiceStatuses.map((status) => (
-                      <SelectItem key={status} value={status}>
-                        {statusLabel(status)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  disabled={pendingId === invoice.id}
-                  onClick={() => {
-                    setPendingId(invoice.id);
-                    void onDelete(invoice.id);
-                    setPendingId(undefined);
-                  }}
-                >
-                  <Trash2 />
-                  Delete
-                </Button>
-              </div>
-            ) : null}
-          </div>
-        </li>
-      ))}
-    </ul>
+    <TableRow className="hover:bg-muted/30 transition-colors">
+      <TableCell className="py-3">
+        <div>
+          <span className="font-heading text-sm font-bold text-foreground block">
+            {invoice.number}
+          </span>
+          <span className="text-xs text-muted-foreground">{invoice.customer.name}</span>
+        </div>
+      </TableCell>
+      <TableCell className="py-3 text-xs text-muted-foreground">
+        <div>
+          <span className="font-medium text-foreground">Order: {invoice.order.number}</span>
+          <p className="text-[11px] text-muted-foreground mt-0.5">
+            {invoice.dueDate
+              ? `Due ${new Date(invoice.dueDate).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`
+              : "No due date set"}
+          </p>
+        </div>
+      </TableCell>
+      <TableCell className="py-3 font-heading font-extrabold text-sm text-foreground">
+        {formatPrice(invoice.total)}
+      </TableCell>
+      <TableCell className="py-3">
+        <StatusBadge status={invoice.status} />
+      </TableCell>
+      <TableCell className="text-right py-3">
+        <div className="flex items-center justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={() => printInvoiceSlip(invoice, orgName)}
+            className="gap-1 text-xs"
+          >
+            <Printer className="h-3.5 w-3.5" /> Print
+          </Button>
+
+          {canManage && (
+            <>
+              <Select
+                value={invoice.status}
+                disabled={pendingId === invoice.id}
+                onValueChange={(status) => {
+                  setPendingId(invoice.id);
+                  void onChangeStatus(invoice.id, status as InvoiceStatus);
+                  setPendingId(undefined);
+                }}
+              >
+                <SelectTrigger className="h-7 px-2 text-xs w-28" aria-label="Invoice status">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {invoiceStatuses.map((status) => (
+                    <SelectItem key={status} value={status}>
+                      {statusLabel(status)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                disabled={pendingId === invoice.id}
+                onClick={() => {
+                  setPendingId(invoice.id);
+                  void onDelete(invoice.id);
+                  setPendingId(undefined);
+                }}
+                className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:text-rose-400"
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </>
+          )}
+        </div>
+      </TableCell>
+    </TableRow>
   );
 }
 
 function StatusBadge({ status }: { status: InvoiceStatus }) {
-  const colors: Record<InvoiceStatus, string> = {
-    DRAFT: "border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-400",
-    SENT: "border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-300",
-    PAID: "border-green-300 bg-green-50 text-green-800 dark:border-green-900 dark:bg-green-950 dark:text-green-300",
-    OVERDUE: "border-red-300 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-300",
-    CANCELLED: "border-zinc-300 text-zinc-500 dark:border-zinc-700 dark:text-zinc-500",
+  const variants: Record<InvoiceStatus, "amber" | "indigo" | "emerald" | "destructive" | "outline"> = {
+    DRAFT: "amber",
+    SENT: "indigo",
+    PAID: "emerald",
+    OVERDUE: "destructive",
+    CANCELLED: "outline",
   };
+
   return (
-    <Badge variant="outline" className={colors[status]}>
+    <Badge variant={variants[status]}>
       {statusLabel(status)}
     </Badge>
   );

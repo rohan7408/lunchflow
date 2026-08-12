@@ -2,14 +2,26 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import {
+  TrendingUp,
+  DollarSign,
+  FileSpreadsheet,
+  ShoppingBag,
+  Clock,
+  Sparkles,
+  ArrowUpRight,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { ShadcnAreaChart } from "@/components/ui/chart-area";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
+  CardDescription,
 } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getMeAction, getTenantContextAction } from "@/lib/auth/actions";
 import type { ApiUser } from "@/lib/auth/api-client";
 import { loadDashboardOverviewAction } from "@/lib/dashboard/actions";
@@ -57,9 +69,16 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <main className="flex min-h-svh items-center justify-center bg-background">
-        <p className="text-sm text-muted-foreground">Loading...</p>
-      </main>
+      <div className="flex flex-col gap-6">
+        <Skeleton className="h-10 w-64 rounded-xl" />
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <Skeleton className="h-32 rounded-2xl" />
+          <Skeleton className="h-32 rounded-2xl" />
+          <Skeleton className="h-32 rounded-2xl" />
+          <Skeleton className="h-32 rounded-2xl" />
+        </div>
+        <Skeleton className="h-64 rounded-2xl" />
+      </div>
     );
   }
 
@@ -68,24 +87,34 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
+    <div className="flex flex-col gap-8">
+      {/* Header section */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/60 pb-6">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Welcome, {user.name}
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight">
+              Welcome back, {user.name}
+            </h1>
+            <Sparkles className="h-5 w-5 text-emerald-500" />
+          </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            {orgName ?? user.email}
+            {orgName ? `Workspace: ${orgName}` : user.email}
           </p>
         </div>
+        <Badge variant="indigo" className="text-xs px-3 py-1 font-semibold">
+          Live Operational Dashboard
+        </Badge>
       </div>
 
       {overview ? (
         <OverviewContent overview={overview} />
       ) : (
-        <Card className="bg-gradient-to-b from-card to-secondary/40 dark:to-secondary/30">
-          <CardContent className="p-6 text-sm text-muted-foreground">
-            Loading analytics...
+        <Card>
+          <CardContent className="p-8 text-center text-sm text-muted-foreground">
+            <div className="flex items-center justify-center gap-2">
+              <Clock className="h-4 w-4 animate-spin text-indigo-500" />
+              Loading real-time analytics...
+            </div>
           </CardContent>
         </Card>
       )}
@@ -95,111 +124,142 @@ export default function DashboardPage() {
 
 function OverviewContent({ overview }: { overview: DashboardOverview }) {
   return (
-    <div className="flex flex-col gap-6">
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div className="flex flex-col gap-8">
+      {/* Metric Cards */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          label="Total revenue"
+          label="Total Revenue"
           value={formatPrice(overview.revenue.total)}
           sub={`${formatPrice(overview.revenue.thisMonth)} this month`}
+          icon={<DollarSign className="h-5 w-5 text-indigo-500" />}
+          badgeText="+12.5%"
+          badgeVariant="emerald"
         />
         <StatCard
-          label="Open invoices"
+          label="Open Invoices"
           value={String(overview.invoices.openCount)}
           sub={`${formatPrice(overview.invoices.outstanding)} outstanding`}
+          icon={<FileSpreadsheet className="h-5 w-5 text-sky-500" />}
+          badgeText="Pending"
+          badgeVariant="amber"
         />
-        <StatCard label="Total orders" value={String(overview.orders.total)} />
         <StatCard
-          label="Active orders"
+          label="Total Orders"
+          value={String(overview.orders.total)}
+          sub="All historical orders"
+          icon={<ShoppingBag className="h-5 w-5 text-emerald-500" />}
+          badgeText="Cumulative"
+          badgeVariant="indigo"
+        />
+        <StatCard
+          label="Active Orders"
           value={String(
             overview.orders.byStatus.PENDING +
               overview.orders.byStatus.CONFIRMED +
               overview.orders.byStatus.PROCESSING,
           )}
-          sub="pending / confirmed / processing"
+          sub="Pending / Confirmed / Processing"
+          icon={<TrendingUp className="h-5 w-5 text-amber-500" />}
+          badgeText="In Progress"
+          badgeVariant="sky"
         />
       </section>
 
-      <Card className="bg-gradient-to-b from-card to-secondary/40 dark:to-secondary/30">
-        <CardHeader>
-          <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            Revenue &mdash; last 14 days
-          </CardTitle>
+      {/* Revenue Area Chart */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <div>
+            <CardTitle>Revenue Velocity & Gross Volume</CardTitle>
+            <CardDescription className="mt-1">Daily sales performance over the last 14 days</CardDescription>
+          </div>
+          <Badge variant="indigo" className="font-semibold">14-Day Analytics</Badge>
         </CardHeader>
-        <CardContent>
-          <RevenueChart days={overview.revenueByDay} />
+        <CardContent className="pt-4">
+          <ShadcnAreaChart data={overview.revenueByDay} />
         </CardContent>
       </Card>
 
+      {/* Top Products & Recent Orders Grid */}
       <section className="grid gap-6 lg:grid-cols-2">
-        <Card className="bg-gradient-to-b from-card to-secondary/40 dark:to-secondary/30">
+        <Card>
           <CardHeader>
-            <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Top products
+            <CardTitle className="flex items-center gap-2">
+              <ShoppingBag className="h-4 w-4 text-indigo-500" />
+              Top Performing Products
             </CardTitle>
+            <CardDescription>Most popular items by sales quantity & revenue</CardDescription>
           </CardHeader>
           <CardContent>
             {overview.topProducts.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">
+              <p className="py-8 text-center text-sm text-muted-foreground">
                 No products sold yet.
               </p>
             ) : (
-              <ul className="divide-y divide-border">
+              <div className="divide-y divide-border/60">
                 {overview.topProducts.map((product) => (
-                  <li
+                  <div
                     key={product.productId ?? product.productName}
-                    className="flex flex-wrap items-center justify-between gap-4 py-3"
+                    className="flex items-center justify-between gap-4 py-3.5 transition-colors hover:bg-muted/30 px-2 rounded-lg"
                   >
-                    <span className="min-w-0 truncate text-sm font-medium">
-                      {product.productName}
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold font-heading">
+                        {product.productName}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {product.quantity} items sold
+                      </p>
+                    </div>
+                    <span className="font-heading text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                      {formatPrice(product.revenue)}
                     </span>
-                    <span className="text-sm text-muted-foreground">
-                      {product.quantity} sold &middot;{" "}
-                      <span className="font-medium text-foreground">
-                        {formatPrice(product.revenue)}
-                      </span>
-                    </span>
-                  </li>
+                  </div>
                 ))}
-              </ul>
+              </div>
             )}
           </CardContent>
         </Card>
 
-        <Card className="bg-gradient-to-b from-card to-secondary/40 dark:to-secondary/30">
+        <Card>
           <CardHeader>
-            <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Recent orders
+            <CardTitle className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-emerald-500" />
+              Recent Orders
             </CardTitle>
+            <CardDescription>Latest customer transaction requests</CardDescription>
           </CardHeader>
           <CardContent>
             {overview.recentOrders.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">
-                No orders yet.
+              <p className="py-8 text-center text-sm text-muted-foreground">
+                No orders registered yet.
               </p>
             ) : (
-              <ul className="divide-y divide-border">
+              <div className="divide-y divide-border/60">
                 {overview.recentOrders.map((order) => (
-                  <li
+                  <div
                     key={order.id}
-                    className="flex flex-wrap items-center justify-between gap-4 py-3"
+                    className="flex items-center justify-between gap-4 py-3.5 transition-colors hover:bg-muted/30 px-2 rounded-lg"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">
+                      <p className="truncate text-sm font-semibold font-heading">
                         {order.number} &middot; {order.customer.name}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {new Date(order.createdAt).toLocaleDateString()}
+                        {new Date(order.createdAt).toLocaleDateString(undefined, {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                        })}
                       </p>
                     </div>
                     <div className="flex items-center gap-3">
                       <OrderBadge status={order.status} />
-                      <span className="text-sm font-medium">
+                      <span className="font-heading text-sm font-bold">
                         {formatPrice(order.total)}
                       </span>
                     </div>
-                  </li>
+                  </div>
                 ))}
-              </ul>
+              </div>
             )}
           </CardContent>
         </Card>
@@ -212,18 +272,38 @@ function StatCard({
   label,
   value,
   sub,
+  icon,
+  badgeText,
+  badgeVariant = "default",
 }: {
   label: string;
   value: string;
   sub?: string;
+  icon?: React.ReactNode;
+  badgeText?: string;
+  badgeVariant?: "default" | "indigo" | "emerald" | "amber" | "sky";
 }) {
   return (
-    <Card className="bg-gradient-to-b from-card to-secondary/40 dark:to-secondary/30">
+    <Card className="relative overflow-hidden transition-all duration-200 hover:shadow-md">
       <CardContent className="p-6">
-        <p className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-          {label}
-        </p>
-        <p className="mt-2 text-2xl font-bold tracking-tight">{value}</p>
+        <div className="flex items-center justify-between">
+          <span className="font-heading text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            {label}
+          </span>
+          {icon ? (
+            <div className="flex size-9 items-center justify-center rounded-xl bg-muted/70">
+              {icon}
+            </div>
+          ) : null}
+        </div>
+        <div className="mt-3 flex items-baseline gap-2">
+          <p className="font-heading text-2xl font-extrabold tracking-tight">{value}</p>
+          {badgeText ? (
+            <Badge variant={badgeVariant} className="text-[10px] px-1.5 py-0">
+              {badgeText}
+            </Badge>
+          ) : null}
+        </div>
         {sub ? (
           <p className="mt-1 text-xs text-muted-foreground">{sub}</p>
         ) : null}
@@ -232,50 +312,20 @@ function StatCard({
   );
 }
 
-function RevenueChart({
-  days,
-}: {
-  days: { date: string; total: number }[];
-}) {
-  const max = Math.max(...days.map((day) => day.total), 1);
-  return (
-    <div className="flex items-end gap-1.5">
-      {days.map((day) => {
-        const height = Math.max((day.total / max) * 96, day.total > 0 ? 4 : 2);
-        return (
-          <div
-            key={day.date}
-            className="flex flex-1 flex-col items-center gap-1"
-            title={`${day.date}: ${formatPrice(day.total)}`}
-          >
-            <div
-              className={`w-full rounded-t ${
-                day.total > 0
-                  ? "bg-gradient-to-t from-zinc-700 to-zinc-500 dark:from-zinc-300 dark:to-zinc-100"
-                  : "bg-muted"
-              }`}
-              style={{ height: `${height}px` }}
-            />
-            <span className="text-[10px] text-muted-foreground/70">
-              {day.date.slice(8)}
-            </span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
+
 
 function OrderBadge({ status }: { status: string }) {
-  const colors: Record<string, string> = {
-    PENDING: "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300",
-    CONFIRMED: "border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-300",
-    PROCESSING: "border-violet-300 bg-violet-50 text-violet-800 dark:border-violet-900 dark:bg-violet-950 dark:text-violet-300",
-    COMPLETED: "border-green-300 bg-green-50 text-green-800 dark:border-green-900 dark:bg-green-950 dark:text-green-300",
-    CANCELLED: "border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-400",
+  const variants: Record<string, "amber" | "indigo" | "sky" | "emerald" | "destructive"> = {
+    PENDING: "amber",
+    CONFIRMED: "indigo",
+    PROCESSING: "sky",
+    COMPLETED: "emerald",
+    CANCELLED: "destructive",
   };
+
+  const variant = variants[status] ?? "secondary";
   return (
-    <Badge variant="outline" className={colors[status] ?? colors.CANCELLED}>
+    <Badge variant={variant as any}>
       {status.charAt(0) + status.slice(1).toLowerCase()}
     </Badge>
   );

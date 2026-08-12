@@ -57,3 +57,15 @@ export async function deleteProductRequest(id: string) {
   }
   return result;
 }
+
+export async function bulkCreateProductsRequest(items: {
+  name: string;
+  description?: string;
+  price: number;
+  stock: number;
+}[]) {
+  return authedRequestDetailed<{ count: number; products: Product[] }>("/products/bulk", {
+    method: "POST",
+    body: JSON.stringify(items),
+  });
+}

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Banknote, Printer, Trash2 } from "lucide-react";
+import { Banknote, Printer, Trash2, CreditCard, Plus, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { TextField } from "@/components/auth/text-field";
 import { printPaymentSlip } from "@/components/slips/print";
@@ -13,7 +13,24 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  CardDescription,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table";
 import {
   Select,
   SelectContent,
@@ -39,6 +56,7 @@ import {
 } from "@/lib/payments/schemas";
 
 type Notice = { type: "error" | "success"; text: string } | undefined;
+const ITEMS_PER_PAGE = 8;
 
 function formatPrice(value: number): string {
   return new Intl.NumberFormat("en-US", {
@@ -49,12 +67,12 @@ function formatPrice(value: number): string {
 
 export default function PaymentsPage() {
   const router = useRouter();
-  const [pageData, setPageData] = useState<PaymentPage | null | undefined>(
-    undefined,
-  );
+  const [pageData, setPageData] = useState<PaymentPage | null | undefined>(undefined);
+  const [currentPage, setCurrentPage] = useState(1);
   const [notice, setNotice] = useState<Notice>();
   const [canManage, setCanManage] = useState(false);
   const [orgName, setOrgName] = useState("");
+  const [dialogOpen, setDialogOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -102,7 +120,7 @@ export default function PaymentsPage() {
   if (pageData === undefined) {
     return (
       <main className="flex min-h-svh items-center justify-center bg-background">
-        <p className="text-sm text-muted-foreground">Loading...</p>
+        <p className="text-sm text-muted-foreground">Loading payments...</p>
       </main>
     );
   }
@@ -111,72 +129,153 @@ export default function PaymentsPage() {
     return null;
   }
 
+  const totalPages = Math.ceil(pageData.data.length / ITEMS_PER_PAGE) || 1;
+  const paginatedPayments = pageData.data.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  );
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">Payments</h1>
-        <span className="text-sm text-muted-foreground">
-          {pageData.meta.total} total
-        </span>
+      {/* Header Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-6">
+        <div>
+          <h1 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight">
+            Payments & Transactions
+          </h1>
+          <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
+            Record customer payments, verify transaction proofs, and generate payment receipts
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {canManage && (
+            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="indigo" size="sm" className="font-semibold gap-1.5 text-xs">
+                  <Plus className="h-4 w-4" /> Record Payment
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Record Payment</DialogTitle>
+                  <DialogDescription>Log a received payment against an invoice</DialogDescription>
+                </DialogHeader>
+                <CreatePaymentForm
+                  onCreated={async () => {
+                    const res = await runMutation(async () => ({ ok: true }), "Payment recorded successfully");
+                    if (res.ok) setDialogOpen(false);
+                    return res;
+                  }}
+                />
+              </DialogContent>
+            </Dialog>
+          )}
+
+          <Badge variant="indigo" className="text-xs px-3 py-1 font-semibold">
+            {pageData.meta.total} Total Transactions
+          </Badge>
+        </div>
       </div>
+
       {notice ? (
         <div
-          className={`rounded-xl border px-4 py-3 text-sm ${
+          className={`rounded-xl border px-4 py-3 text-sm font-medium transition-all ${
             notice.type === "success"
-              ? "border-green-200 bg-green-50 text-green-800 dark:border-green-900 dark:bg-green-950 dark:text-green-300"
-              : "border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/80 dark:bg-emerald-950 dark:text-emerald-300"
+              : "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900/80 dark:bg-rose-950 dark:text-rose-300"
           }`}
         >
           {notice.text}
         </div>
       ) : null}
 
-      <div className="grid items-start gap-6 lg:grid-cols-5">
-        {canManage ? (
-          <div className="lg:col-span-2">
-            <CreatePaymentCard
-              onCreated={() =>
-                runMutation(async () => ({ ok: true }), "Payment recorded")
-              }
-            />
-          </div>
-        ) : null}
+      {/* Main Payment Table Card */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <CreditCard className="h-5 w-5 text-indigo-500" />
+            Payment History
+          </CardTitle>
+          <CardDescription>Live log of received customer payments and transaction receipts</CardDescription>
+        </CardHeader>
+        <CardContent className="p-0">
+          {paginatedPayments.length === 0 ? (
+            <p className="py-16 text-center text-sm text-muted-foreground">
+              No payments recorded yet. Click "Record Payment" above to log your first transaction.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/40">
+                    <TableHead className="w-[200px] text-xs font-bold uppercase tracking-wider">Amount Paid</TableHead>
+                    <TableHead className="text-xs font-bold uppercase tracking-wider">Invoice Reference</TableHead>
+                    <TableHead className="text-xs font-bold uppercase tracking-wider">Method & Ref</TableHead>
+                    <TableHead className="text-xs font-bold uppercase tracking-wider">Status</TableHead>
+                    <TableHead className="text-right text-xs font-bold uppercase tracking-wider">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {paginatedPayments.map((payment) => (
+                    <PaymentTableRow
+                      key={payment.id}
+                      payment={payment}
+                      canManage={canManage}
+                      orgName={orgName}
+                      onChangeStatus={(id, status) =>
+                        runMutation(
+                          () => updatePaymentStatusAction(id, status),
+                          `Payment marked ${statusLabel(status)}`,
+                        )
+                      }
+                      onDelete={(id) =>
+                        runMutation(() => deletePaymentAction(id), "Payment deleted successfully")
+                      }
+                    />
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
 
-        <Card className="bg-gradient-to-b from-card to-secondary/40 lg:col-span-3 dark:to-secondary/30">
-          <CardHeader>
-            <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Payment list
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {pageData.data.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">
-                No payments yet.
-              </p>
-            ) : (
-              <PaymentList
-                payments={pageData.data}
-                canManage={canManage}
-                orgName={orgName}
-                onChangeStatus={(id, status) =>
-                  runMutation(
-                    () => updatePaymentStatusAction(id, status),
-                    `Payment marked ${statusLabel(status)}`,
-                  )
-                }
-                onDelete={(id) =>
-                  runMutation(() => deletePaymentAction(id), "Payment deleted")
-                }
-              />
-            )}
-          </CardContent>
-        </Card>
-      </div>
+          {/* Pagination Footer */}
+          {pageData.data.length > ITEMS_PER_PAGE && (
+            <div className="flex items-center justify-between border-t border-border px-6 py-4">
+              <span className="text-xs text-muted-foreground">
+                Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} to {Math.min(currentPage * ITEMS_PER_PAGE, pageData.data.length)} of {pageData.data.length} transactions
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="xs"
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="gap-1 text-xs"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" /> Previous
+                </Button>
+                <span className="text-xs font-semibold px-2">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="xs"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className="gap-1 text-xs"
+                >
+                  Next <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
 
-function CreatePaymentCard({
+function CreatePaymentForm({
   onCreated,
 }: {
   onCreated: () => Promise<PaymentActionResult>;
@@ -230,83 +329,77 @@ function CreatePaymentCard({
   }
 
   return (
-    <Card className="bg-gradient-to-b from-card to-secondary/40 dark:to-secondary/30">
-      <CardHeader>
-        <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-          Record payment
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={onSubmit} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-foreground">
-              Invoice
-            </span>
-            <Select value={invoiceId} onValueChange={setInvoiceId}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select an invoice" />
-              </SelectTrigger>
-              <SelectContent>
-                {invoices.map((invoice) => (
-                  <SelectItem key={invoice.id} value={invoice.id}>
-                    {invoice.number} &middot; {invoice.customer.name} (
-                    {formatPrice(invoice.total)})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+    <form onSubmit={onSubmit} className="flex flex-col gap-4 mt-2">
+      <div className="flex flex-col gap-2">
+        <span className="font-heading text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Select Invoice
+        </span>
+        <Select value={invoiceId} onValueChange={setInvoiceId}>
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder="Select an invoice" />
+          </SelectTrigger>
+          <SelectContent>
+            {invoices.map((invoice) => (
+              <SelectItem key={invoice.id} value={invoice.id}>
+                {invoice.number} &middot; {invoice.customer.name} ({formatPrice(invoice.total)})
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <TextField
+        name="payment-amount"
+        label="Payment Amount ($)"
+        type="number"
+        step="0.01"
+        min="0.01"
+        value={amount}
+        onChange={(e) => setAmount(e.target.value)}
+        placeholder="0.00"
+        required
+      />
+
+      <div className="flex gap-4">
+        <div className="w-1/2">
           <TextField
-            name="payment-amount"
-            label="Amount ($)"
-            type="number"
-            step="0.01"
-            min="0.01"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            required
+            name="payment-provider"
+            label="Provider / Method"
+            value={provider}
+            onChange={(e) => setProvider(e.target.value)}
+            placeholder="e.g. Stripe, Cash, Wire"
           />
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-            <div className="min-w-0 flex-1">
-              <TextField
-                name="payment-provider"
-                label="Provider"
-                value={provider}
-                onChange={(e) => setProvider(e.target.value)}
-                placeholder="e.g. stripe"
-              />
-            </div>
-            <div className="min-w-0 flex-1">
-              <TextField
-                name="payment-provider-ref"
-                label="Provider reference"
-                value={providerRef}
-                onChange={(e) => setProviderRef(e.target.value)}
-                placeholder="e.g. ch_123"
-              />
-            </div>
-          </div>
-          <Button type="submit" disabled={pending} className="self-end">
-            <Banknote />
-            {pending ? "Recording..." : "Record payment"}
-          </Button>
-          {error ? (
-            <p className="text-sm text-destructive">{error}</p>
-          ) : null}
-        </form>
-      </CardContent>
-    </Card>
+        </div>
+        <div className="w-1/2">
+          <TextField
+            name="payment-provider-ref"
+            label="Reference / Check #"
+            value={providerRef}
+            onChange={(e) => setProviderRef(e.target.value)}
+            placeholder="e.g. ch_3M0129"
+          />
+        </div>
+      </div>
+
+      <Button type="submit" variant="indigo" disabled={pending} className="w-full font-semibold mt-2">
+        <Banknote className="h-4 w-4 mr-1" />
+        {pending ? "Recording Payment..." : "Record Payment"}
+      </Button>
+      {error ? (
+        <p className="text-sm font-medium text-rose-600 dark:text-rose-400">{error}</p>
+      ) : null}
+    </form>
   );
 }
 
-function PaymentList({
-  payments,
+function PaymentTableRow({
+  payment,
   canManage,
   orgName,
   onChangeStatus,
   onDelete,
 }: {
-  payments: Payment[];
+  payment: Payment;
   canManage: boolean;
   orgName: string;
   onChangeStatus: (id: string, status: PaymentStatus) => Promise<PaymentActionResult>;
@@ -315,86 +408,91 @@ function PaymentList({
   const [pendingId, setPendingId] = useState<string | undefined>();
 
   return (
-    <ul className="divide-y divide-border">
-      {payments.map((payment) => (
-        <li
-          key={payment.id}
-          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3"
-        >
-          <div className="min-w-0">
-            <p className="text-sm font-medium">
-              {formatPrice(payment.amount)} &middot; {payment.invoice.number}
-            </p>
-            <p className="truncate text-xs text-muted-foreground">
-              {payment.provider ?? "Manual"}
-              {payment.providerRef ? ` &middot; ${payment.providerRef}` : ""}
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <StatusBadge status={payment.status} />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => printPaymentSlip(payment, orgName)}
-            >
-              <Printer />
-              Print
-            </Button>
-            {canManage ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <Select
-                  value={payment.status}
-                  disabled={pendingId === payment.id}
-                  onValueChange={(status) => {
-                    setPendingId(payment.id);
-                    void onChangeStatus(payment.id, status as PaymentStatus);
-                    setPendingId(undefined);
-                  }}
-                >
-                  <SelectTrigger className="h-7 px-2 text-xs" aria-label="Payment status">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {paymentStatuses.map((status) => (
-                      <SelectItem key={status} value={status}>
-                        {statusLabel(status)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  disabled={pendingId === payment.id}
-                  onClick={() => {
-                    setPendingId(payment.id);
-                    void onDelete(payment.id);
-                    setPendingId(undefined);
-                  }}
-                >
-                  <Trash2 />
-                  Delete
-                </Button>
-              </div>
-            ) : null}
-          </div>
-        </li>
-      ))}
-    </ul>
+    <TableRow className="hover:bg-muted/30 transition-colors">
+      <TableCell className="py-3 font-heading font-extrabold text-sm text-foreground">
+        {formatPrice(payment.amount)}
+      </TableCell>
+      <TableCell className="py-3 text-xs">
+        <span className="font-bold text-foreground">Invoice {payment.invoice.number}</span>
+      </TableCell>
+      <TableCell className="py-3 text-xs text-muted-foreground">
+        <div>
+          <span>{payment.provider ?? "Manual Payment"}</span>
+          {payment.providerRef && (
+            <p className="text-[11px] text-muted-foreground/80 mt-0.5">Ref: {payment.providerRef}</p>
+          )}
+        </div>
+      </TableCell>
+      <TableCell className="py-3">
+        <StatusBadge status={payment.status} />
+      </TableCell>
+      <TableCell className="text-right py-3">
+        <div className="flex items-center justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={() => printPaymentSlip(payment, orgName)}
+            className="gap-1 text-xs"
+          >
+            <Printer className="h-3.5 w-3.5" /> Receipt
+          </Button>
+
+          {canManage && (
+            <>
+              <Select
+                value={payment.status}
+                disabled={pendingId === payment.id}
+                onValueChange={(status) => {
+                  setPendingId(payment.id);
+                  void onChangeStatus(payment.id, status as PaymentStatus);
+                  setPendingId(undefined);
+                }}
+              >
+                <SelectTrigger className="h-7 px-2 text-xs w-28" aria-label="Payment status">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {paymentStatuses.map((status) => (
+                    <SelectItem key={status} value={status}>
+                      {statusLabel(status)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                disabled={pendingId === payment.id}
+                onClick={() => {
+                  setPendingId(payment.id);
+                  void onDelete(payment.id);
+                  setPendingId(undefined);
+                }}
+                className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:text-rose-400"
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </>
+          )}
+        </div>
+      </TableCell>
+    </TableRow>
   );
 }
 
 function StatusBadge({ status }: { status: PaymentStatus }) {
-  const colors: Record<PaymentStatus, string> = {
-    PENDING: "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300",
-    SUCCEEDED: "border-green-300 bg-green-50 text-green-800 dark:border-green-900 dark:bg-green-950 dark:text-green-300",
-    FAILED: "border-red-300 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-300",
-    REFUNDED: "border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-400",
+  const variants: Record<PaymentStatus, "emerald" | "amber" | "destructive" | "outline"> = {
+    SUCCEEDED: "emerald",
+    PENDING: "amber",
+    FAILED: "destructive",
+    REFUNDED: "outline",
   };
+
   return (
-    <Badge variant="outline" className={colors[status]}>
+    <Badge variant={variants[status]}>
       {statusLabel(status)}
     </Badge>
   );

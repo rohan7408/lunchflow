@@ -47,6 +47,35 @@ export class ProductsService {
     return { product: this.toPublic(product) };
   }
 
+  async bulkCreate(
+    tenantId: string,
+    userId: string,
+    items: CreateProductDto[],
+  ) {
+    await this.requireManage(tenantId, userId);
+    if (!Array.isArray(items) || items.length === 0) {
+      throw new BadRequestException('No product items provided for bulk creation');
+    }
+
+    const created = await this.prisma.$transaction(
+      items.map((dto) =>
+        this.prisma.product.create({
+          data: {
+            tenantId,
+            name: dto.name,
+            description: dto.description,
+            price: dto.price,
+            stock: dto.stock ?? 0,
+            lowStockThreshold: dto.lowStockThreshold ?? 5,
+          },
+        }),
+      ),
+    );
+
+    await this.cache.invalidateTenant(tenantId);
+    return { count: created.length, products: created.map((p) => this.toPublic(p)) };
+  }
+
   async list(tenantId: string, query: QueryProductsDto) {
     const cacheKey = this.cache.key(
       tenantId,

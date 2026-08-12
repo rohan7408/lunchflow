@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Printer, ShoppingCart, Trash2 } from "lucide-react";
+import { Plus, Printer, ShoppingCart, Trash2, ShoppingBag, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { TextField } from "@/components/auth/text-field";
 import { printOrderSlip } from "@/components/slips/print";
@@ -13,7 +13,16 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  CardDescription,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -41,6 +50,7 @@ import { loadProductsAction } from "@/lib/products/actions";
 import type { Product } from "@/lib/products/api";
 
 type Notice = { type: "error" | "success"; text: string } | undefined;
+const ITEMS_PER_PAGE = 8;
 
 function formatPrice(value: number): string {
   return new Intl.NumberFormat("en-US", {
@@ -51,12 +61,12 @@ function formatPrice(value: number): string {
 
 export default function OrdersPage() {
   const router = useRouter();
-  const [pageData, setPageData] = useState<OrderPage | null | undefined>(
-    undefined,
-  );
+  const [pageData, setPageData] = useState<OrderPage | null | undefined>(undefined);
+  const [currentPage, setCurrentPage] = useState(1);
   const [notice, setNotice] = useState<Notice>();
   const [canManage, setCanManage] = useState(false);
   const [orgName, setOrgName] = useState("");
+  const [dialogOpen, setDialogOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -104,7 +114,7 @@ export default function OrdersPage() {
   if (pageData === undefined) {
     return (
       <main className="flex min-h-svh items-center justify-center bg-background">
-        <p className="text-sm text-muted-foreground">Loading...</p>
+        <p className="text-sm text-muted-foreground">Loading orders...</p>
       </main>
     );
   }
@@ -113,70 +123,133 @@ export default function OrdersPage() {
     return null;
   }
 
+  const totalPages = Math.ceil(pageData.data.length / ITEMS_PER_PAGE) || 1;
+  const paginatedOrders = pageData.data.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  );
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">Orders</h1>
-        <span className="text-sm text-muted-foreground">
-          {pageData.meta.total} total
-        </span>
+      {/* Header Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-6">
+        <div>
+          <h1 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight">
+            Orders & Allowance Slips
+          </h1>
+          <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
+            Manage customer transactions, generate lunch slips, and update fulfillment states
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="indigo" size="sm" className="font-semibold gap-1.5 text-xs">
+                <Plus className="h-4 w-4" /> Create New Order
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-xl">
+              <DialogHeader>
+                <DialogTitle>Create New Order</DialogTitle>
+                <DialogDescription>Select customer, add products, and generate slip</DialogDescription>
+              </DialogHeader>
+              <CreateOrderForm
+                onCreated={async () => {
+                  const res = await runMutation(async () => ({ ok: true }), "Order created successfully");
+                  if (res.ok) setDialogOpen(false);
+                  return res;
+                }}
+              />
+            </DialogContent>
+          </Dialog>
+
+          <Badge variant="indigo" className="text-xs px-3 py-1 font-semibold">
+            {pageData.meta.total} Total Orders
+          </Badge>
+        </div>
       </div>
+
       {notice ? (
         <div
-          className={`rounded-xl border px-4 py-3 text-sm ${
+          className={`rounded-xl border px-4 py-3 text-sm font-medium transition-all ${
             notice.type === "success"
-              ? "border-green-200 bg-green-50 text-green-800 dark:border-green-900 dark:bg-green-950 dark:text-green-300"
-              : "border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/80 dark:bg-emerald-950 dark:text-emerald-300"
+              : "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900/80 dark:bg-rose-950 dark:text-rose-300"
           }`}
         >
           {notice.text}
         </div>
       ) : null}
 
-      <div className="grid items-start gap-6 lg:grid-cols-5">
-        <div className="lg:col-span-2">
-          <CreateOrderCard
-            onCreated={() =>
-              runMutation(async () => ({ ok: true }), "Order created")
-            }
-          />
-        </div>
+      {/* Main Order List Card */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <ShoppingBag className="h-5 w-5 text-indigo-500" />
+            Order Registry
+          </CardTitle>
+          <CardDescription>Live record of customer orders and fulfillment statuses</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {paginatedOrders.length === 0 ? (
+            <p className="py-16 text-center text-sm text-muted-foreground">
+              No orders registered yet. Click "Create New Order" above to get started.
+            </p>
+          ) : (
+            <OrderList
+              orders={paginatedOrders}
+              canManage={canManage}
+              orgName={orgName}
+              onChangeStatus={(id, status) =>
+                runMutation(
+                  () => updateOrderStatusAction(id, status),
+                  `Order marked ${statusLabel(status)}`,
+                )
+              }
+              onDelete={(id) =>
+                runMutation(() => deleteOrderAction(id), "Order deleted successfully")
+              }
+            />
+          )}
 
-        <Card className="bg-gradient-to-b from-card to-secondary/40 lg:col-span-3 dark:to-secondary/30">
-          <CardHeader>
-            <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Order list
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {pageData.data.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">
-                No orders yet.
-              </p>
-            ) : (
-              <OrderList
-                orders={pageData.data}
-                canManage={canManage}
-                orgName={orgName}
-                onChangeStatus={(id, status) =>
-                  runMutation(
-                    () => updateOrderStatusAction(id, status),
-                    `Order marked ${statusLabel(status)}`,
-                  )
-                }
-                onDelete={(id) =>
-                  runMutation(() => deleteOrderAction(id), "Order deleted")
-                }
-              />
-            )}
-          </CardContent>
-        </Card>
-      </div>
+          {/* Pagination Footer */}
+          {pageData.data.length > ITEMS_PER_PAGE && (
+            <div className="flex items-center justify-between border-t border-border pt-4 mt-4">
+              <span className="text-xs text-muted-foreground">
+                Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} to {Math.min(currentPage * ITEMS_PER_PAGE, pageData.data.length)} of {pageData.data.length} orders
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="xs"
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="gap-1 text-xs"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" /> Previous
+                </Button>
+                <span className="text-xs font-semibold px-2">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="xs"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className="gap-1 text-xs"
+                >
+                  Next <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
 
-function CreateOrderCard({
+function CreateOrderForm({
   onCreated,
 }: {
   onCreated: () => Promise<OrderActionResult>;
@@ -246,141 +319,134 @@ function CreateOrderCard({
   }
 
   return (
-    <Card className="bg-gradient-to-b from-card to-secondary/40 dark:to-secondary/30">
-      <CardHeader>
-        <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-          New order
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={onSubmit} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-foreground">
-              Customer
-            </span>
-            <Select value={customerId} onValueChange={setCustomerId}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select a customer" />
-              </SelectTrigger>
-              <SelectContent>
-                {customers.map((customer) => (
-                  <SelectItem key={customer.id} value={customer.id}>
-                    {customer.name}
-                    {customer.email ? ` (${customer.email})` : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="flex flex-col gap-3">
-            <span className="text-sm font-medium text-foreground">
-              Items
-            </span>
-            {lines.map((line, index) => (
-              <div
-                key={index}
-                className="flex flex-col gap-2 sm:flex-row sm:items-end"
-              >
-                <Select
-                  value={line.productId}
-                  onValueChange={(value) => updateLine(index, { productId: value })}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select a product" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {products.map((product) => (
-                      <SelectItem key={product.id} value={product.id}>
-                        {product.name} ({formatPrice(product.price)})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <div className="w-full sm:w-24">
-                  <TextField
-                    name={`quantity-${index}`}
-                    label="Qty"
-                    type="number"
-                    step="1"
-                    min="1"
-                    value={line.quantity}
-                    onChange={(e) => updateLine(index, { quantity: e.target.value })}
-                    required
-                  />
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={lines.length === 1}
-                  onClick={() =>
-                    setLines((prev) => prev.filter((_, i) => i !== index))
-                  }
-                  className="text-muted-foreground hover:text-destructive"
-                >
-                  <Trash2 />
-                  Remove
-                </Button>
-              </div>
+    <form onSubmit={onSubmit} className="flex flex-col gap-4 mt-2">
+      <div className="flex flex-col gap-2">
+        <span className="font-heading text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Customer
+        </span>
+        <Select value={customerId} onValueChange={setCustomerId}>
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder="Select a customer" />
+          </SelectTrigger>
+          <SelectContent>
+            {customers.map((customer) => (
+              <SelectItem key={customer.id} value={customer.id}>
+                {customer.name}
+                {customer.email ? ` (${customer.email})` : ""}
+              </SelectItem>
             ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <span className="font-heading text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Order Items
+        </span>
+        {lines.map((line, index) => (
+          <div
+            key={index}
+            className="flex flex-col gap-2 rounded-xl border border-border/80 bg-muted/20 p-3 sm:flex-row sm:items-end"
+          >
+            <div className="flex-1">
+              <Select
+                value={line.productId}
+                onValueChange={(value) => updateLine(index, { productId: value })}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select a product" />
+                </SelectTrigger>
+                <SelectContent>
+                  {products.map((product) => (
+                    <SelectItem key={product.id} value={product.id}>
+                      {product.name} ({formatPrice(product.price)})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="w-full sm:w-24">
+              <TextField
+                name={`quantity-${index}`}
+                label="Qty"
+                type="number"
+                step="1"
+                min="1"
+                value={line.quantity}
+                onChange={(e) => updateLine(index, { quantity: e.target.value })}
+                required
+              />
+            </div>
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="sm"
+              disabled={lines.length === 1}
               onClick={() =>
-                setLines((prev) => [...prev, { productId: "", quantity: "1" }])
+                setLines((prev) => prev.filter((_, i) => i !== index))
               }
-              className="self-start"
+              className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:text-rose-400"
             >
-              <Plus />
-              Add item
+              <Trash2 className="h-4 w-4" />
             </Button>
           </div>
+        ))}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() =>
+            setLines((prev) => [...prev, { productId: "", quantity: "1" }])
+          }
+          className="self-start gap-1"
+        >
+          <Plus className="h-4 w-4" />
+          Add line item
+        </Button>
+      </div>
 
-          <div className="flex flex-col gap-4 sm:flex-row">
-            <div className="w-full sm:w-40">
-              <TextField
-                name="order-discount"
-                label="Discount ($)"
-                type="number"
-                step="0.01"
-                min="0"
-                value={discount}
-                onChange={(e) => setDiscount(e.target.value)}
-                placeholder="0.00"
-              />
-            </div>
-            <div className="w-full sm:w-40">
-              <TextField
-                name="order-tax-rate"
-                label="Tax rate (%)"
-                type="number"
-                step="0.01"
-                min="0"
-                max="100"
-                value={taxRate}
-                onChange={(e) => setTaxRate(e.target.value)}
-                placeholder="0"
-              />
-            </div>
-          </div>
+      <div className="flex flex-col gap-4 sm:flex-row">
+        <div className="w-full sm:w-1/2">
           <TextField
-            name="order-notes"
-            label="Notes"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Optional details"
+            name="order-discount"
+            label="Discount ($)"
+            type="number"
+            step="0.01"
+            min="0"
+            value={discount}
+            onChange={(e) => setDiscount(e.target.value)}
+            placeholder="0.00"
           />
-          <Button type="submit" disabled={pending} className="self-end">
-            <ShoppingCart />
-            {pending ? "Creating..." : "Create order"}
-          </Button>
-          {error ? (
-            <p className="text-sm text-destructive">{error}</p>
-          ) : null}
-        </form>
-      </CardContent>
-    </Card>
+        </div>
+        <div className="w-full sm:w-1/2">
+          <TextField
+            name="order-tax-rate"
+            label="Tax rate (%)"
+            type="number"
+            step="0.01"
+            min="0"
+            max="100"
+            value={taxRate}
+            onChange={(e) => setTaxRate(e.target.value)}
+            placeholder="0"
+          />
+        </div>
+      </div>
+      <TextField
+        name="order-notes"
+        label="Notes / Slip Info"
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
+        placeholder="Special lunch instructions or references"
+      />
+      <Button type="submit" variant="indigo" disabled={pending} className="w-full font-semibold">
+        <ShoppingCart className="h-4 w-4 mr-1" />
+        {pending ? "Processing..." : "Create Order & Slip"}
+      </Button>
+      {error ? (
+        <p className="text-sm font-medium text-rose-600 dark:text-rose-400">{error}</p>
+      ) : null}
+    </form>
   );
 }
 
@@ -400,33 +466,45 @@ function OrderList({
   const [pendingId, setPendingId] = useState<string | undefined>();
 
   return (
-    <ul className="divide-y divide-border">
+    <div className="flex flex-col gap-3">
       {orders.map((order) => (
-        <li
+        <div
           key={order.id}
-          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-border bg-card/60 shadow-xs hover:border-indigo-500/30 transition-all"
         >
-          <div className="min-w-0">
-            <p className="text-sm font-medium">{order.number} &middot; {order.customer.name}</p>
-            <p className="truncate text-xs text-muted-foreground">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <span className="font-heading text-base font-bold text-foreground">
+                {order.number}
+              </span>
+              <span className="text-sm text-muted-foreground">&middot; {order.customer.name}</span>
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">
               {order.items.length} item{order.items.length === 1 ? "" : "s"}
               {order.notes ? ` &middot; ${order.notes}` : ""}
             </p>
           </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <span className="font-medium">{formatPrice(order.total)}</span>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-heading text-base font-extrabold text-foreground">
+              {formatPrice(order.total)}
+            </span>
+
             <StatusBadge status={order.status} />
+
             <Button
               type="button"
-              variant="outline"
+              variant="emerald"
               size="sm"
               onClick={() => printOrderSlip(order, orgName)}
+              className="gap-1 text-xs"
             >
-              <Printer />
-              Print
+              <Printer className="h-3.5 w-3.5" />
+              Slip
             </Button>
+
             {canManage ? (
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2">
                 <Select
                   value={order.status}
                   disabled={pendingId === order.id}
@@ -436,7 +514,7 @@ function OrderList({
                     setPendingId(undefined);
                   }}
                 >
-                  <SelectTrigger className="h-7 px-2 text-xs" aria-label="Order status">
+                  <SelectTrigger className="h-8 px-2.5 text-xs w-32" aria-label="Order status">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -449,37 +527,38 @@ function OrderList({
                 </Select>
                 <Button
                   type="button"
-                  variant="destructive"
-                  size="sm"
+                  variant="ghost"
+                  size="icon-sm"
                   disabled={pendingId === order.id}
                   onClick={() => {
                     setPendingId(order.id);
                     void onDelete(order.id);
                     setPendingId(undefined);
                   }}
+                  className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:text-rose-400"
                 >
-                  <Trash2 />
-                  Delete
+                  <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
             ) : null}
           </div>
-        </li>
+        </div>
       ))}
-    </ul>
+    </div>
   );
 }
 
 function StatusBadge({ status }: { status: OrderStatus }) {
-  const colors: Record<OrderStatus, string> = {
-    PENDING: "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300",
-    CONFIRMED: "border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-300",
-    PROCESSING: "border-violet-300 bg-violet-50 text-violet-800 dark:border-violet-900 dark:bg-violet-950 dark:text-violet-300",
-    COMPLETED: "border-green-300 bg-green-50 text-green-800 dark:border-green-900 dark:bg-green-950 dark:text-green-300",
-    CANCELLED: "border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-400",
+  const variants: Record<OrderStatus, "amber" | "indigo" | "sky" | "emerald" | "destructive"> = {
+    PENDING: "amber",
+    CONFIRMED: "indigo",
+    PROCESSING: "sky",
+    COMPLETED: "emerald",
+    CANCELLED: "destructive",
   };
+
   return (
-    <Badge variant="outline" className={colors[status]}>
+    <Badge variant={variants[status]}>
       {statusLabel(status)}
     </Badge>
   );

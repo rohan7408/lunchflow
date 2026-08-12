@@ -37,6 +37,15 @@ export class ProductsController {
     return this.products.create(tenantId, user.id, dto);
   }
 
+  @Post('bulk')
+  bulkCreate(
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() items: CreateProductDto[],
+  ) {
+    return this.products.bulkCreate(tenantId, user.id, items);
+  }
+
   @Get()
   list(@CurrentTenant() tenantId: string, @Query() query: QueryProductsDto) {
     return this.products.list(tenantId, query);
