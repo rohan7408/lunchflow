@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   TrendingUp,
   DollarSign,
@@ -9,10 +10,12 @@ import {
   ShoppingBag,
   Clock,
   Sparkles,
-  ArrowUpRight,
+  Building2,
+  Plus,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { ShadcnAreaChart } from "@/components/ui/chart-area";
 import {
   Card,
@@ -33,6 +36,25 @@ function formatPrice(value: number): string {
     currency: "USD",
   }).format(value);
 }
+
+const emptyOverview: DashboardOverview = {
+  revenue: { total: 0, thisMonth: 0 },
+  invoices: { openCount: 0, outstanding: 0 },
+  orders: {
+    total: 0,
+    byStatus: { PENDING: 0, CONFIRMED: 0, PROCESSING: 0, COMPLETED: 0, CANCELLED: 0 },
+  },
+  topProducts: [],
+  recentOrders: [],
+  revenueByDay: Array.from({ length: 14 }).map((_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (13 - i));
+    return {
+      date: d.toISOString().split("T")[0],
+      total: 0,
+    };
+  }),
+};
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -86,6 +108,8 @@ export default function DashboardPage() {
     return null;
   }
 
+  const activeOverview = overview ?? (orgName ? emptyOverview : null);
+
   return (
     <div className="flex flex-col gap-8">
       {/* Header section */}
@@ -106,15 +130,27 @@ export default function DashboardPage() {
         </Badge>
       </div>
 
-      {overview ? (
-        <OverviewContent overview={overview} />
+      {activeOverview ? (
+        <OverviewContent overview={activeOverview} />
       ) : (
-        <Card>
-          <CardContent className="p-8 text-center text-sm text-muted-foreground">
-            <div className="flex items-center justify-center gap-2">
-              <Clock className="h-4 w-4 animate-spin text-indigo-500" />
-              Loading real-time analytics...
+        <Card className="border-dashed border-2 p-8 text-center">
+          <CardContent className="flex flex-col items-center gap-4">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-500">
+              <Building2 className="h-7 w-7" />
             </div>
+            <div>
+              <h2 className="font-heading text-lg font-bold text-foreground">
+                No Active Workspace Connected
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground max-w-md">
+                Create or select an organization workspace to start managing menu items, customer accounts, and daily lunch orders.
+              </p>
+            </div>
+            <Button asChild variant="indigo" className="font-semibold gap-2 mt-2">
+              <Link href="/organizations">
+                <Plus className="h-4 w-4" /> Create or Switch Workspace
+              </Link>
+            </Button>
           </CardContent>
         </Card>
       )}
@@ -311,8 +347,6 @@ function StatCard({
     </Card>
   );
 }
-
-
 
 function OrderBadge({ status }: { status: string }) {
   const variants: Record<string, "amber" | "indigo" | "sky" | "emerald" | "destructive"> = {

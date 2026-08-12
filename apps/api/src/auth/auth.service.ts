@@ -48,6 +48,27 @@ export class AuthService {
       },
     });
 
+    // Auto-create default workspace for new user
+    const slugBase = dto.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'my-company';
+    const randomSuffix = Math.random().toString(36).substring(2, 6);
+    const slug = `${slugBase}-${randomSuffix}`;
+
+    const organization = await this.prisma.organization.create({
+      data: {
+        name: `${dto.name}'s Workspace`,
+        slug,
+      },
+    });
+
+    await this.prisma.organizationMember.create({
+      data: {
+        organizationId: organization.id,
+        userId: user.id,
+        role: 'OWNER',
+        status: 'ACTIVE',
+      },
+    });
+
     await this.sendVerificationEmail(user);
 
     const { accessToken, refreshToken } = await this.issueTokens(user.id);
