@@ -201,7 +201,7 @@ export default function PaymentsPage() {
         <CardContent className="p-0">
           {paginatedPayments.length === 0 ? (
             <p className="py-16 text-center text-sm text-muted-foreground">
-              No payments recorded yet. Click "Record Payment" above to log your first transaction.
+              No payments recorded yet. Click &quot;Record Payment&quot; above to log your first transaction.
             </p>
           ) : (
             <div className="overflow-x-auto">

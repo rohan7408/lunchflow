@@ -359,7 +359,7 @@ function OrderBadge({ status }: { status: string }) {
 
   const variant = variants[status] ?? "secondary";
   return (
-    <Badge variant={variant as any}>
+    <Badge variant={variant as "amber" | "indigo" | "sky" | "emerald" | "destructive" | "secondary"}>
       {status.charAt(0) + status.slice(1).toLowerCase()}
     </Badge>
   );

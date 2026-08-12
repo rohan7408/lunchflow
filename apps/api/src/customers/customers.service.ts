@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { buildPagination } from '@launchflow/shared';
 
 import { Customer, Prisma, UserRole } from '../generated/prisma/client';
@@ -48,9 +52,14 @@ export class CustomersService {
   ) {
     await this.requireManage(tenantId, userId);
     if (!Array.isArray(items) || items.length === 0) {
-      throw new BadRequestException('No customer items provided for bulk creation');
+      throw new BadRequestException(
+        'No customer items provided for bulk creation',
+      );
     }
-    await this.subscriptionLimits.assertCanCreateCustomer(tenantId, items.length);
+    await this.subscriptionLimits.assertCanCreateCustomer(
+      tenantId,
+      items.length,
+    );
 
     const created = await this.prisma.$transaction(
       items.map((dto) =>
@@ -68,7 +77,10 @@ export class CustomersService {
     );
 
     await this.cache.invalidateTenant(tenantId);
-    return { count: created.length, customers: created.map((c) => this.toPublic(c)) };
+    return {
+      count: created.length,
+      customers: created.map((c) => this.toPublic(c)),
+    };
   }
 
   async list(tenantId: string, query: QueryCustomersDto) {

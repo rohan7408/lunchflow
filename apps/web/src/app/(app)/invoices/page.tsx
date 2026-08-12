@@ -201,7 +201,7 @@ export default function InvoicesPage() {
         <CardContent className="p-0">
           {paginatedInvoices.length === 0 ? (
             <p className="py-16 text-center text-sm text-muted-foreground">
-              No invoices generated yet. Click "Generate Invoice" above to create your first statement.
+              No invoices generated yet. Click &quot;Generate Invoice&quot; above to create your first statement.
             </p>
           ) : (
             <div className="overflow-x-auto">

@@ -8,7 +8,6 @@ import {
   Users,
   Building2,
   DollarSign,
-  Package,
   ShoppingBag,
   Sparkles,
   Zap,
@@ -62,12 +61,6 @@ export default function AdminSuperPortalPage() {
 
   const reloadData = useCallback(async () => {
     setLoading(true);
-    const me = await getMeAction();
-    if (!me) {
-      router.replace("/login");
-      return;
-    }
-
     const [statsRes, tenantsRes, usersRes] = await Promise.all([
       loadAdminStatsAction(),
       loadAdminTenantsAction(),
@@ -82,11 +75,39 @@ export default function AdminSuperPortalPage() {
       setUsers(usersRes);
     }
     setLoading(false);
-  }, [router]);
+  }, []);
 
   useEffect(() => {
-    void reloadData();
-  }, [reloadData]);
+    let active = true;
+    void (async () => {
+      const me = await getMeAction();
+      if (!active) return;
+      if (!me) {
+        router.replace("/login");
+        return;
+      }
+
+      const [statsRes, tenantsRes, usersRes] = await Promise.all([
+        loadAdminStatsAction(),
+        loadAdminTenantsAction(),
+        loadAdminUsersAction(),
+      ]);
+
+      if (!active) return;
+      if (!statsRes || !tenantsRes || !usersRes) {
+        setIsDenied(true);
+      } else {
+        setStats(statsRes);
+        setTenants(tenantsRes);
+        setUsers(usersRes);
+      }
+      setLoading(false);
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [router]);
 
   if (loading) {
     return (

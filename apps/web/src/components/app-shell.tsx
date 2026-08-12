@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   Building2,
   CreditCard,
@@ -16,7 +16,6 @@ import {
   Sun,
   Users,
   Zap,
-  Sparkles,
   ChevronRight,
   ShieldAlert,
   X,
@@ -27,7 +26,6 @@ import { NotificationsPopover } from "@/components/notifications/notifications-p
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { getMeAction, getTenantContextAction, logoutAction } from "@/lib/auth/actions";
 import type { ApiUser } from "@/lib/auth/api-client";
 
@@ -106,11 +104,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<ApiUser | null>(null);
   const [orgName, setOrgName] = useState<string | null>(null);
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
 
   useEffect(() => {
     if (!mounted) return;

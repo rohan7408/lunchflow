@@ -193,7 +193,7 @@ export default function OrdersPage() {
         <CardContent>
           {paginatedOrders.length === 0 ? (
             <p className="py-16 text-center text-sm text-muted-foreground">
-              No orders registered yet. Click "Create New Order" above to get started.
+              No orders registered yet. Click &quot;Create New Order&quot; above to get started.
             </p>
           ) : (
             <OrderList

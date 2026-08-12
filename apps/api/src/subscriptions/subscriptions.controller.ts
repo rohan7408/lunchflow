@@ -37,7 +37,8 @@ export class SubscriptionsController {
 
     return {
       ok: true,
-      message: 'Upgrade inquiry sent successfully! A developer will contact you shortly.',
+      message:
+        'Upgrade inquiry sent successfully! A developer will contact you shortly.',
     };
   }
 }

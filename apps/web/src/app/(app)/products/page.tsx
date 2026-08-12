@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Trash2, Search, Package, AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Trash2, Search, Package, AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { TextField } from "@/components/auth/text-field";
 import { Input } from "@/components/ui/input";

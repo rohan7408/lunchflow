@@ -49,7 +49,11 @@ export class AuthService {
     });
 
     // Auto-create default workspace for new user
-    const slugBase = dto.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'my-company';
+    const slugBase =
+      dto.name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'my-company';
     const randomSuffix = Math.random().toString(36).substring(2, 6);
     const slug = `${slugBase}-${randomSuffix}`;
 

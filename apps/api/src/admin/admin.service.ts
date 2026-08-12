@@ -126,13 +126,15 @@ export class AdminService {
     });
 
     // Also update/upsert Subscription record
-    await this.prisma.subscription.upsert({
-      where: { id: tenantId },
-      update: { plan },
-      create: { tenantId: updated.id, plan, status: 'ACTIVE' },
-    }).catch(() => {
-      // ignore subscription table conflict if tenantId index differs
-    });
+    await this.prisma.subscription
+      .upsert({
+        where: { id: tenantId },
+        update: { plan },
+        create: { tenantId: updated.id, plan, status: 'ACTIVE' },
+      })
+      .catch(() => {
+        // ignore subscription table conflict if tenantId index differs
+      });
 
     return { ok: true, id: updated.id, name: updated.name, plan: updated.plan };
   }

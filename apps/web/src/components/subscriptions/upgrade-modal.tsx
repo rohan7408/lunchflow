@@ -75,7 +75,7 @@ export function UpgradeModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-xl border border-indigo-500/20 bg-indigo-500/5">
             <div className="flex flex-col gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                FREE Package (Current)
+                {currentPlan} Package (Current)
               </span>
               <ul className="text-xs text-muted-foreground flex flex-col gap-1.5">
                 <li className="flex items-center gap-1.5">
