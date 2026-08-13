@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { ArrowRight, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 import { loginAction, type ActionResult } from "@/lib/auth/actions";
 import type { LoginInput } from "@/lib/auth/schemas";
@@ -25,8 +27,12 @@ export function LoginForm() {
 
     const result = await loginAction(input, getNextParam());
     if ((result as ActionResult | undefined)?.error) {
-      setError((result as ActionResult).error);
+      const err = (result as ActionResult).error;
+      setError(err);
+      toast.error(err || "Authentication failed");
       setPending(false);
+    } else {
+      toast.success("Signed in successfully! Redirecting...");
     }
   }
 
@@ -34,9 +40,9 @@ export function LoginForm() {
     <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
       <TextField
         name="email"
-        label="Email"
+        label="Email address"
         type="email"
-        placeholder="you@company.com"
+        placeholder="name@company.com"
         autoComplete="email"
         required
       />
@@ -44,32 +50,45 @@ export function LoginForm() {
         name="password"
         label="Password"
         type="password"
+        placeholder="••••••••"
         autoComplete="current-password"
         required
       />
 
-      <Link
-        href="/forgot-password"
-        className="-mt-1 self-end text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-      >
-        Forgot password?
-      </Link>
+      <div className="flex items-center justify-end -mt-1">
+        <Link
+          href="/forgot-password"
+          className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition-colors"
+        >
+          Forgot password?
+        </Link>
+      </div>
 
       {error ? (
-        <p
+        <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+          className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-300 backdrop-blur-sm"
         >
           {error}
-        </p>
+        </div>
       ) : null}
 
       <button
         type="submit"
         disabled={pending}
-        className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-300"
+        className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-400 py-3 px-4 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-500/20 hover:from-emerald-400 hover:to-emerald-300 transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
       >
-        {pending ? "Signing in..." : "Sign in"}
+        {pending ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin" />
+            <span>Signing in...</span>
+          </>
+        ) : (
+          <>
+            <span>Sign in to Workspace</span>
+            <ArrowRight className="h-4 w-4" />
+          </>
+        )}
       </button>
     </form>
   );

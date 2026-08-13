@@ -62,13 +62,13 @@ export default function OrganizationsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/60 pb-6">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3.5">
         <div>
-          <h1 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight">
+          <h1 className="font-heading text-xl sm:text-2xl font-extrabold tracking-tight">
             Organizations & Workspaces
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-0.5 text-xs sm:text-sm text-muted-foreground">
             Manage your company workspaces, team members, and permissions
           </p>
         </div>
