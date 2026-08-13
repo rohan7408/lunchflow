@@ -130,14 +130,14 @@ export default function OrdersPage() {
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60 pb-3.5">
         <div>
-          <h1 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight">
+          <h1 className="font-heading text-xl sm:text-2xl font-extrabold tracking-tight">
             Orders & Allowance Slips
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
+          <p className="mt-0.5 text-xs sm:text-sm text-muted-foreground">
             Manage customer transactions, generate lunch slips, and update fulfillment states
           </p>
         </div>
@@ -193,7 +193,7 @@ export default function OrdersPage() {
         <CardContent>
           {paginatedOrders.length === 0 ? (
             <p className="py-16 text-center text-sm text-muted-foreground">
-              No orders registered yet. Click "Create New Order" above to get started.
+              No orders registered yet. Click &quot;Create New Order&quot; above to get started.
             </p>
           ) : (
             <OrderList

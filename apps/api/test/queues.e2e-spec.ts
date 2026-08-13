@@ -167,7 +167,11 @@ describe('Background jobs (e2e)', () => {
   it('enqueues a verification email job on registration', async () => {
     await request(server())
       .post('/api/v1/auth/register')
-      .send({ email: 'verify-jobs@example.com', name: 'Verifier', password: 'password123' })
+      .send({
+        email: 'verify-jobs@example.com',
+        name: 'Verifier',
+        password: 'password123',
+      })
       .expect(201);
 
     const names = (await waitingJobs(emailQueue)).map((job) => job.name);
@@ -221,7 +225,7 @@ describe('Background jobs (e2e)', () => {
     );
     expect(notificationNames).toContain(NOTIFICATION_JOBS.orderCreated);
 
-    const res = await request(server())
+    await request(server())
       .post('/api/v1/invoices')
       .set('Authorization', authHeader(owner))
       .send({ orderId: order.id })

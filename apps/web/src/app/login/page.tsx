@@ -5,22 +5,22 @@ import { AuthCard } from "@/components/auth/auth-card";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = {
-  title: "Sign in | LaunchFlow",
+  title: "Sign in | LunchFlow",
 };
 
 export default function LoginPage() {
   return (
     <AuthCard
       title="Sign in to your account"
-      subtitle="Welcome back"
+      subtitle="Welcome back to your workspace"
       footer={
         <>
           Don&apos;t have an account?{" "}
           <Link
             href="/register"
-            className="font-medium text-zinc-900 hover:underline dark:text-zinc-50"
+            className="font-semibold text-emerald-400 hover:text-emerald-300 transition-colors"
           >
-            Create one
+            Create one free
           </Link>
         </>
       }

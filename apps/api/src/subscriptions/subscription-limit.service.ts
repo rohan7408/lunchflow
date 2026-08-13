@@ -44,7 +44,10 @@ export class SubscriptionLimitService {
   /**
    * Check product catalog limit for tenant
    */
-  async assertCanCreateProduct(tenantId: string, countToAdd = 1): Promise<void> {
+  async assertCanCreateProduct(
+    tenantId: string,
+    countToAdd = 1,
+  ): Promise<void> {
     const plan = await this.getTenantPlan(tenantId);
     if (plan === 'PREMIUM') return;
 
@@ -62,7 +65,10 @@ export class SubscriptionLimitService {
   /**
    * Check customer directory limit for tenant
    */
-  async assertCanCreateCustomer(tenantId: string, countToAdd = 1): Promise<void> {
+  async assertCanCreateCustomer(
+    tenantId: string,
+    countToAdd = 1,
+  ): Promise<void> {
     const plan = await this.getTenantPlan(tenantId);
     if (plan === 'PREMIUM') return;
 

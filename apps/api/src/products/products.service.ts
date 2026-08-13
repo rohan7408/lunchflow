@@ -58,9 +58,14 @@ export class ProductsService {
   ) {
     await this.requireManage(tenantId, userId);
     if (!Array.isArray(items) || items.length === 0) {
-      throw new BadRequestException('No product items provided for bulk creation');
+      throw new BadRequestException(
+        'No product items provided for bulk creation',
+      );
     }
-    await this.subscriptionLimits.assertCanCreateProduct(tenantId, items.length);
+    await this.subscriptionLimits.assertCanCreateProduct(
+      tenantId,
+      items.length,
+    );
 
     const created = await this.prisma.$transaction(
       items.map((dto) =>
@@ -78,7 +83,10 @@ export class ProductsService {
     );
 
     await this.cache.invalidateTenant(tenantId);
-    return { count: created.length, products: created.map((p) => this.toPublic(p)) };
+    return {
+      count: created.length,
+      products: created.map((p) => this.toPublic(p)),
+    };
   }
 
   async list(tenantId: string, query: QueryProductsDto) {
@@ -210,7 +218,10 @@ export class ProductsService {
     }
   }
 
-  private async notifyLowStock(tenantId: string, product: Product): Promise<void> {
+  private async notifyLowStock(
+    tenantId: string,
+    product: Product,
+  ): Promise<void> {
     if (product.stock > product.lowStockThreshold) {
       return;
     }

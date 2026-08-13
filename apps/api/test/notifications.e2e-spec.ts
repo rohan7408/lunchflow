@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument */
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
@@ -17,7 +18,9 @@ describe('NotificationsController (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, transform: true }),
+    );
     await app.init();
 
     prisma = app.get<PrismaService>(PrismaService);
@@ -26,7 +29,11 @@ describe('NotificationsController (e2e)', () => {
     const email = `notif-user-${Date.now()}@example.com`;
     const regRes = await request(app.getHttpServer())
       .post('/auth/register')
-      .send({ email, password: 'Password123!', name: 'Notification Test User' });
+      .send({
+        email,
+        password: 'Password123!',
+        name: 'Notification Test User',
+      });
 
     userToken = regRes.body.accessToken;
     testUser = regRes.body.user;
@@ -41,9 +48,7 @@ describe('NotificationsController (e2e)', () => {
   });
 
   it('rejects unauthenticated GET /notifications with 401', async () => {
-    await request(app.getHttpServer())
-      .get('/notifications')
-      .expect(401);
+    await request(app.getHttpServer()).get('/notifications').expect(401);
   });
 
   it('returns empty notification list and zero unread count for new user', async () => {

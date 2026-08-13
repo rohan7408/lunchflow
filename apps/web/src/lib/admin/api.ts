@@ -60,20 +60,88 @@ export async function getAdminTenantsRequest() {
   return res.data;
 }
 
+export async function createTenantRequest(input: {
+  name: string;
+  slug?: string;
+  plan?: string;
+  ownerId?: string;
+}) {
+  const res = await authedRequestDetailed<AdminTenant>("/admin/tenants", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) return { ok: false, error: res.error };
+  return { ok: true, data: res.data };
+}
+
+export async function updateTenantRequest(
+  tenantId: string,
+  input: { name?: string; slug?: string; plan?: string; isActive?: boolean },
+) {
+  const res = await authedRequestDetailed<AdminTenant>(`/admin/tenants/${tenantId}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) return { ok: false, error: res.error };
+  return { ok: true, data: res.data };
+}
+
+export async function deleteTenantRequest(tenantId: string) {
+  const res = await authedRequestDetailed<{ ok: boolean; message: string }>(
+    `/admin/tenants/${tenantId}`,
+    { method: "DELETE" },
+  );
+  if (!res.ok) return { ok: false, error: res.error };
+  return { ok: true, message: res.data.message };
+}
+
+export async function updateTenantPlanRequest(tenantId: string, plan: "FREE" | "PREMIUM") {
+  return updateTenantRequest(tenantId, { plan });
+}
+
 export async function getAdminUsersRequest() {
   const res = await authedRequestDetailed<AdminUser[]>("/admin/users", { method: "GET" });
   if (!res.ok) return null;
   return res.data;
 }
 
-export async function updateTenantPlanRequest(tenantId: string, plan: "FREE" | "PREMIUM") {
-  const res = await authedRequestDetailed<{ ok: boolean; plan: string }>(
-    `/admin/tenants/${tenantId}/plan`,
-    {
-      method: "PATCH",
-      body: JSON.stringify({ plan }),
-    },
-  );
+export async function createUserRequest(input: {
+  name: string;
+  email: string;
+  password?: string;
+  isPlatformAdmin?: boolean;
+  isEmailVerified?: boolean;
+}) {
+  const res = await authedRequestDetailed<AdminUser>("/admin/users", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
   if (!res.ok) return { ok: false, error: res.error };
   return { ok: true, data: res.data };
+}
+
+export async function updateUserRequest(
+  userId: string,
+  input: {
+    name?: string;
+    email?: string;
+    isPlatformAdmin?: boolean;
+    isEmailVerified?: boolean;
+  },
+) {
+  const res = await authedRequestDetailed<AdminUser>(`/admin/users/${userId}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) return { ok: false, error: res.error };
+  return { ok: true, data: res.data };
+}
+
+export async function deleteUserRequest(userId: string) {
+  const res = await authedRequestDetailed<{ ok: boolean; message: string }>(
+    `/admin/users/${userId}`,
+    { method: "DELETE" },
+  );
+  if (!res.ok) return { ok: false, error: res.error };
+  return { ok: true, message: res.data.message };
 }

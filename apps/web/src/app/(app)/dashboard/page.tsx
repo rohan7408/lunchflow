@@ -111,21 +111,21 @@ export default function DashboardPage() {
   const activeOverview = overview ?? (orgName ? emptyOverview : null);
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-5">
       {/* Header section */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/60 pb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight">
+            <h1 className="font-heading text-xl sm:text-2xl font-extrabold tracking-tight">
               Welcome back, {user.name}
             </h1>
-            <Sparkles className="h-5 w-5 text-emerald-500" />
+            <Sparkles className="h-4 w-4 text-emerald-500" />
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-0.5 text-xs sm:text-sm text-muted-foreground">
             {orgName ? `Workspace: ${orgName}` : user.email}
           </p>
         </div>
-        <Badge variant="indigo" className="text-xs px-3 py-1 font-semibold">
+        <Badge variant="indigo" className="text-xs px-2.5 py-0.5 font-semibold">
           Live Operational Dashboard
         </Badge>
       </div>
@@ -160,9 +160,9 @@ export default function DashboardPage() {
 
 function OverviewContent({ overview }: { overview: DashboardOverview }) {
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-5">
       {/* Metric Cards */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Total Revenue"
           value={formatPrice(overview.revenue.total)}
@@ -359,7 +359,7 @@ function OrderBadge({ status }: { status: string }) {
 
   const variant = variants[status] ?? "secondary";
   return (
-    <Badge variant={variant as any}>
+    <Badge variant={variant as "amber" | "indigo" | "sky" | "emerald" | "destructive" | "secondary"}>
       {status.charAt(0) + status.slice(1).toLowerCase()}
     </Badge>
   );

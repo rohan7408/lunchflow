@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import {
   AreaChart,
   Area,
@@ -11,7 +11,7 @@ import {
   ResponsiveContainer,
   ReferenceLine,
 } from "recharts";
-import { TrendingUp, Sparkles, DollarSign, Calendar } from "lucide-react";
+import { TrendingUp, Sparkles, Calendar } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 interface AreaChartProps {
@@ -37,14 +37,16 @@ function formatDate(dateStr: string): string {
   return dateStr;
 }
 
+const emptySubscribe = () => () => {};
+
 export function ShadcnAreaChart({ data }: AreaChartProps) {
-  const [mounted, setMounted] = useState(false);
+  const isMounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) {
+  if (!isMounted) {
     return <div className="h-72 w-full bg-muted/20 animate-pulse rounded-2xl" />;
   }
 
@@ -162,7 +164,13 @@ export function ShadcnAreaChart({ data }: AreaChartProps) {
   );
 }
 
-function CustomTooltip({ active, payload, totalVolume }: any) {
+interface CustomTooltipProps {
+  active?: boolean;
+  payload?: Array<{ payload: { date: string; revenue: number; rawDate: string } }>;
+  totalVolume: number;
+}
+
+function CustomTooltip({ active, payload, totalVolume }: CustomTooltipProps) {
   if (active && payload && payload.length) {
     const data = payload[0].payload;
     const share = totalVolume > 0 ? ((data.revenue / totalVolume) * 100).toFixed(1) : "0";

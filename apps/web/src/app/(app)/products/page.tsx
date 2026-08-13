@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Trash2, Search, Package, AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Trash2, Search, Package, AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { TextField } from "@/components/auth/text-field";
 import { Input } from "@/components/ui/input";
@@ -127,14 +127,14 @@ export default function ProductsPage() {
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60 pb-3.5">
         <div>
-          <h1 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight">
+          <h1 className="font-heading text-xl sm:text-2xl font-extrabold tracking-tight">
             Products & Menu Catalog
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
+          <p className="mt-0.5 text-xs sm:text-sm text-muted-foreground">
             Manage food items, prices, inventory levels, and menu offerings
           </p>
         </div>

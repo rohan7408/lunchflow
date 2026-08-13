@@ -19,26 +19,28 @@ type NotificationItem = {
   createdAt: string;
 };
 
+const initialNotifications: NotificationItem[] = [
+  {
+    id: "1",
+    type: "ORDER_CREATED",
+    title: "New Order #LF-000042",
+    body: "Acme Corp placed an order for 5x Bento Lunch Box",
+    isRead: false,
+    createdAt: "2026-08-12T15:00:00.000Z",
+  },
+  {
+    id: "2",
+    type: "LOW_STOCK",
+    title: "Low Stock Alert: Chicken Salad",
+    body: "Remaining inventory is 3 items (below threshold 5)",
+    isRead: false,
+    createdAt: "2026-08-12T14:00:00.000Z",
+  },
+];
+
 export function NotificationsPopover() {
   const [unreadCount, setUnreadCount] = useState(2);
-  const [notifications, setNotifications] = useState<NotificationItem[]>([
-    {
-      id: "1",
-      type: "ORDER_CREATED",
-      title: "New Order #LF-000042",
-      body: "Acme Corp placed an order for 5x Bento Lunch Box",
-      isRead: false,
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "2",
-      type: "LOW_STOCK",
-      title: "Low Stock Alert: Chicken Salad",
-      body: "Remaining inventory is 3 items (below threshold 5)",
-      isRead: false,
-      createdAt: new Date(Date.now() - 3600000).toISOString(),
-    },
-  ]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>(initialNotifications);
 
   function markAsRead(id: string) {
     setNotifications((prev) =>
