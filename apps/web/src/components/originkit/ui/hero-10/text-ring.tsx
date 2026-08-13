@@ -199,7 +199,7 @@ const measureArcLength = (
 
 /**
  * Build letter list + spacing so text covers the circumference.
- * Font letter-spacing is the minimum gap — only compressed when one lap can't fit.
+ * Font letter-spacing is the minimum gap - only compressed when one lap can't fit.
  * Short words are repeated to fill; spacing then expands to cover the ring.
  */
 const buildFittedCircleText = (

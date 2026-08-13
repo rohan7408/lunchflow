@@ -13,7 +13,7 @@ const DESKTOP_SM_MIN = 1280;
 type MaskStops = {
   /** Stay fully opaque until this % of the ellipse */
   solid: number;
-  /** Fully transparent by this % — lower = stronger (more) mask */
+  /** Fully transparent by this % - lower = stronger (more) mask */
   fade: number;
 };
 
@@ -22,11 +22,11 @@ type MaskStops = {
  * Mirrors flex gaps: mobile 20 · ipad 0 · desktop-sm 169.
  */
 const MASK_BY_GAP = {
-  /** gap-5 — tighter layout, stronger corner fade */
+  /** gap-5 - tighter layout, stronger corner fade */
   mobile: { solid: 18, fade: 58 } satisfies MaskStops,
-  /** ipad:gap-0 — no flex gap, strongest mask so center stays clear */
+  /** ipad:gap-0 - no flex gap, strongest mask so center stays clear */
   ipad: { solid: 12, fade: 52 } satisfies MaskStops,
-  /** desktop-sm:gap-[169px] — wide flex gap, lightest mask */
+  /** desktop-sm:gap-[169px] - wide flex gap, lightest mask */
   desktop: { solid: 42, fade: 88 } satisfies MaskStops,
 } as const;
 

@@ -143,7 +143,7 @@ class Pixel {
 function getEffectiveSpeed(value: number, reducedMotion: boolean) {
     const min = 0
     const max = 100
-    // Doubled from 0.001 — speed 100 is now 2× the old max; all speeds scale up.
+    // Doubled from 0.001 - speed 100 is now 2× the old max; all speeds scale up.
     const throttle = 0.002
 
     if (value <= min || reducedMotion) {

@@ -15,7 +15,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 const BASE_CLASS =
   "relative inline-flex shrink-0 touch-manipulation items-center justify-center overflow-clip rounded-[32px] font-sans text-[20px] font-medium leading-[1.2] tracking-[-0.4px] text-white transition-[opacity,transform] duration-200 ease [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-[0.97] motion-reduce:active:scale-100 cursor-pointer pointer-events-auto z-20";
 
-/** Dark stop from the primary gradient — hover settles here */
+/** Dark stop from the primary gradient - hover settles here */
 const PRIMARY_DARK = "#191b1a";
 
 const PRIMARY_GRADIENT =

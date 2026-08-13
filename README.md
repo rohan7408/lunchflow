@@ -1,10 +1,10 @@
 <div align="center">
 
-# 🍱 LunchFlow (LaunchFlow)
+# LunchFlow (LaunchFlow)
 
 **Enterprise-Grade Multi-Tenant SaaS Platform for Food Service, Catering & Lunch Allowance Management**
 
-[![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg?style=for-the-badge&logo=github)](https://github.com/Incroel/lunchflow)
+[![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg?style=for-the-badge&logo=github)](https://github.com/rohan7408/lunchflow)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue.svg?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
 [![Next.js](https://img.shields.io/badge/Next.js-16.3-black.svg?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![NestJS](https://img.shields.io/badge/NestJS-11.0-red.svg?style=for-the-badge&logo=nestjs)](https://nestjs.com/)
@@ -18,20 +18,20 @@
 
 ---
 
-## 🌟 Highlights & Key Features
+## Highlights & Key Features
 
-- 🏢 **Multi-Tenant SaaS Architecture**: Complete workspace & data isolation per organization with Role-Based Access Control (`OWNER`, `MANAGER`, `EMPLOYEE`).
-- 📈 **Interactive Analytical Dashboard**: Powered by **Shadcn Area Charts** (Recharts) with smooth Bezier splines, dynamic domain scaling, 14-day gross volume metrics, and top-selling product breakdowns.
-- 📦 **Products & Menu Catalog**: Real-time inventory tracking, low-stock warning indicators, search filters, and modal item management.
-- 👥 **Customer Directory & Bulk CSV Import**: Smart CSV importer featuring case-insensitive header matching, client-side preview tables, and bulk creation endpoints.
-- 🛒 **Order Management & Printable Thermal Slips**: Real-time order status tracking (`PENDING`, `CONFIRMED`, `PROCESSING`, `COMPLETED`, `CANCELLED`) with instant thermal slip printer output.
-- 🧾 **Invoices & Payment Processing**: Automated invoice generation, payment status management, Stripe reference tracking, and receipt printing.
-- ⚡ **High-Performance Backend**: Built with NestJS 11, PostgreSQL, Prisma 7, Redis L2 caching, BullMQ background workers, and rate-limiting throttlers.
-- 🎨 **Modern Design System**: Built with Tailwind CSS, Radix UI primitives, OKLCH color palettes, fluid typography (Plus Jakarta Sans & Inter), and flicker-free theme switches.
+- **Multi-Tenant SaaS Architecture**: Complete workspace & data isolation per organization with Role-Based Access Control (`OWNER`, `MANAGER`, `EMPLOYEE`).
+- **Interactive Analytical Dashboard**: Powered by **Shadcn Area Charts** (Recharts) with smooth Bezier splines, dynamic domain scaling, 14-day gross volume metrics, and top-selling product breakdowns.
+- **Products & Menu Catalog**: Real-time inventory tracking, low-stock warning indicators, search filters, and modal item management.
+- **Customer Directory & Bulk CSV Import**: Smart CSV importer featuring case-insensitive header matching, client-side preview tables, and bulk creation endpoints.
+- **Order Management & Printable Thermal Slips**: Real-time order status tracking (`PENDING`, `CONFIRMED`, `PROCESSING`, `COMPLETED`, `CANCELLED`) with instant thermal slip printer output.
+- **Invoices & Payment Processing**: Automated invoice generation, payment status management, Stripe reference tracking, and receipt printing.
+- **High-Performance Backend**: Built with NestJS 11, PostgreSQL, Prisma 7, Redis L2 caching, BullMQ background workers, and rate-limiting throttlers.
+- **Modern Design System**: Built with Tailwind CSS, Radix UI primitives, OKLCH color palettes, fluid typography (Plus Jakarta Sans & Inter), and flicker-free theme switches.
 
 ---
 
-## 🛠️ Technology Stack
+## Technology Stack
 
 | Layer | Technology | Key Capabilities |
 | :--- | :--- | :--- |
@@ -45,7 +45,7 @@
 
 ---
 
-## 🏗️ System Architecture
+## System Architecture
 
 ```mermaid
 graph TD
@@ -64,7 +64,7 @@ graph TD
 
 ---
 
-## 📂 Repository Structure
+## Repository Structure
 
 ```text
 LunchFlow/
@@ -77,6 +77,7 @@ LunchFlow/
 │   ├── types/              # Monorepo TypeScript interfaces & domain DTOs
 │   └── config/             # Shared ESLint, Prettier, and TypeScript configs
 ├── docs/                   # System documentation & improvement plan
+├── render.yaml             # Render Blueprint deployment definition
 ├── product.csv             # Sample product catalog CSV dataset
 ├── cus.csv                 # Sample customer directory CSV dataset
 ├── docker-compose.yml      # Local infrastructure orchestrator (Postgres + Redis)
@@ -85,7 +86,7 @@ LunchFlow/
 
 ---
 
-## ⚡ Quick Start & Installation
+## Quick Start & Installation
 
 ### Prerequisites
 
@@ -97,7 +98,7 @@ Ensure you have the following installed on your machine:
 ### 1. Clone & Install Dependencies
 
 ```bash
-git clone https://github.com/Incroel/lunchflow.git
+git clone https://github.com/rohan7408/lunchflow.git
 cd lunchflow
 pnpm install
 ```
@@ -118,8 +119,8 @@ Initialize the database schema and populate with rich seed data from `product.cs
 # Run Prisma migrations
 pnpm --filter @launchflow/api prisma:migrate
 
-# Seed database with sample products, customers, 14-day orders, invoices, and payments
-npx tsx apps/api/prisma/seed.ts
+# Seed database with sample products, customers, 14-day orders, invoices, and payments (Development Only)
+pnpm --filter @launchflow/api prisma:seed
 ```
 
 ### 4. Start Development Applications
@@ -136,9 +137,9 @@ pnpm dev
 
 ---
 
-## 🔐 Default Admin Credentials
+## Default Admin Credentials (Local Development Only)
 
-For testing and reviewing the populated operational dashboard:
+For testing and reviewing the populated operational dashboard locally:
 
 | Property | Value |
 | :--- | :--- |
@@ -147,9 +148,51 @@ For testing and reviewing the populated operational dashboard:
 | **Admin Password** | `admin1234` |
 | **Organization Workspace** | `Demo Company` |
 
+> [!IMPORTANT]
+> Demo admin seeding is automatically disabled when `NODE_ENV=production`. Production Super Admin accounts must be created using the trusted CLI provisioning command below.
+
 ---
 
-## 📄 CSV Bulk Import Specifications
+## Production Super Admin Provisioning
+
+Super Admin accounts are created through a secure one-time CLI utility rather than public endpoints or automatic production seeds.
+
+### 1. Provisioning Command
+Set your credentials in environment variables and execute `admin:create`:
+
+```bash
+SUPERADMIN_EMAIL="admin@yourdomain.com" SUPERADMIN_PASSWORD="YourStrongPassword123!" pnpm --filter @launchflow/api admin:create
+```
+
+### 2. Provisioning Against Render Production Database
+To provision a Super Admin account on a deployed Render PostgreSQL instance from your local machine:
+
+```bash
+DATABASE_URL="postgresql://user:pass@ep-xyz.render.com/lunchflow" SUPERADMIN_EMAIL="admin@yourdomain.com" SUPERADMIN_PASSWORD="YourStrongPassword123!" pnpm --filter @launchflow/api admin:create
+```
+
+*Passwords are hashed with bcrypt (12 salt rounds) and never stored or logged in plaintext.*
+
+---
+
+## Render Production Deployment
+
+LunchFlow includes a production-ready Render Blueprint ([`render.yaml`](./render.yaml)).
+
+### Deployment Steps
+1. Connect your repository to Render.
+2. Select **New Blueprint Instance**.
+3. Render automatically provisions:
+   - **`lunchflow-api`**: NestJS REST Web Service (`healthCheckPath: /api/v1/health`)
+   - **`lunchflow-web`**: Next.js Frontend Web Service
+   - **`lunchflow-db`**: Render PostgreSQL Database
+   - **`lunchflow-redis`**: Render Key Value Instance
+4. Set `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` in the Render Dashboard.
+5. Provision your initial Super Admin using `pnpm --filter @launchflow/api admin:create`.
+
+---
+
+## CSV Bulk Import Specifications
 
 LunchFlow includes an intelligent CSV importer with header auto-matching:
 
@@ -170,7 +213,7 @@ Sterling Cooper,reception@sterlingcooper.com,+1-555-1900,405 Lexington Ave,Daily
 
 ---
 
-## 🛠️ Workspace Commands
+## Workspace Commands
 
 Execute commands across workspace packages from the root directory:
 
@@ -184,18 +227,21 @@ pnpm lint
 # Build all applications for production
 pnpm build
 
+# Provision a production Super Admin
+pnpm --filter @launchflow/api admin:create
+
 # Format codebase with Prettier
 pnpm format
 ```
 
 ---
 
-## 📜 License
+## License
 
 This project is open-source software licensed under the [MIT License](./LICENSE).
 
 ---
 
 <div align="center">
-  <sub>Built with ❤️ by the LunchFlow Engineering Team</sub>
+  <sub>Built by the LunchFlow Engineering Team</sub>
 </div>

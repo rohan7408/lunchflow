@@ -21,7 +21,7 @@ export const Section16Hero = () => {
       aria-label="LunchFlow hero"
       className="relative isolate min-h-screen w-full overflow-hidden bg-[#091009]"
     >
-      {/* Soft green atmosphere — matches Figma better than a hard linear gradient */}
+      {/* Soft green atmosphere - matches Figma better than a hard linear gradient */}
       <GlowBackground />
       <PixelBackground />
       <PrismStage />

@@ -25,7 +25,7 @@ function renderInvoiceHtml(data: InvoiceEmailJobData): string {
 
   const dueDate = data.dueDate
     ? new Date(data.dueDate).toLocaleDateString('en-US')
-    : '—';
+    : '-';
 
   return `
     <div style="font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:0 auto;color:#1a1a1a">
@@ -84,7 +84,7 @@ export async function processInvoiceJob(
       `Invoice ${data.number}\n` +
       `Dear ${data.customerName},\n\n` +
       `Total due: ${formatCurrency(data.total)}\n` +
-      `Due date: ${data.dueDate ?? '—'}\n\n` +
+      `Due date: ${data.dueDate ?? '-'}\n\n` +
       `Thank you for your business.`,
     html: renderInvoiceHtml(data),
   });

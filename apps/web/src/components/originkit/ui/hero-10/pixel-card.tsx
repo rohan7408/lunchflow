@@ -3,7 +3,7 @@
 
 "use client";
 
-// Pixel Card — Originkit
+// Pixel Card - Originkit
 // Framer controls mirrored:
 //   Colors, Appear From, Trigger, Gap, Size, Speed, Position, Replay,
 //   Background, Padding, Border, Border Size, Radius, Label
@@ -233,7 +233,7 @@ interface PixelCardProps {
   /** @deprecated Prefer trigger="auto". Forces appear on mount. */
   autoPlay?: boolean;
   style?: CSSProperties;
-  /** Applied to the canvas — CSS masks on parents of <canvas> are unreliable. */
+  /** Applied to the canvas - CSS masks on parents of <canvas> are unreliable. */
   canvasStyle?: CSSProperties;
 }
 

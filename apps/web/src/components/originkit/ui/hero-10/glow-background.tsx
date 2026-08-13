@@ -4,7 +4,7 @@
 "use client";
 
 /**
- * Top-of-screen Digup glow — Figma greens (#26D277 → #2EC57E → #6AD585)
+ * Top-of-screen Digup glow - Figma greens (#26D277 → #2EC57E → #6AD585)
  * Curved (elliptical) bottom edge soft-blends into #091009.
  */
 export const GlowBackground = () => {
@@ -17,7 +17,7 @@ export const GlowBackground = () => {
       className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
       aria-hidden="true"
     >
-      {/* Curved top wash — elliptical mask gives the soft arc edge */}
+      {/* Curved top wash - elliptical mask gives the soft arc edge */}
       <div
         className="absolute inset-x-0 top-0 h-[360px] desktop-sm:h-[420px]"
         style={{
@@ -33,7 +33,7 @@ export const GlowBackground = () => {
         }}
       />
 
-      {/* Soft elliptical bloom — reinforces the curved edge + blend */}
+      {/* Soft elliptical bloom - reinforces the curved edge + blend */}
       <div
         className="absolute top-[-40px] left-1/2 h-[280px] w-[160%] max-w-none -translate-x-1/2 blur-[70px] desktop-sm:h-[340px] desktop-sm:blur-[100px]"
         style={{
