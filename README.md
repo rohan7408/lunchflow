@@ -237,6 +237,9 @@ pnpm build
 # Provision a production Super Admin
 pnpm --filter @launchflow/api admin:create
 
+# Reset a Super Admin password
+pnpm --filter @launchflow/api admin:reset-password
+
 # Format codebase with Prettier
 pnpm format
 ```
