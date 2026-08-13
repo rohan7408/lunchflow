@@ -1,7 +1,6 @@
 import 'dotenv/config';
 import * as bcrypt from 'bcryptjs';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../src/generated/prisma/client';
+import { createCliPrismaClient } from './cli-prisma';
 
 async function createSuperAdmin(): Promise<void> {
   const rawEmail = process.env.SUPERADMIN_EMAIL;
@@ -38,24 +37,7 @@ async function createSuperAdmin(): Promise<void> {
     process.exit(1);
   }
 
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) {
-    console.error('Error: DATABASE_URL environment variable is required.');
-    process.exit(1);
-  }
-
-  // Configure PrismaPg adapter with SSL support for external PostgreSQL connections (e.g. Render)
-  const isLocalDb =
-    connectionString.includes('localhost') ||
-    connectionString.includes('127.0.0.1') ||
-    connectionString.includes('@db:');
-
-  const adapter = new PrismaPg({
-    connectionString,
-    ...(isLocalDb ? {} : { ssl: { rejectUnauthorized: false } }),
-  });
-
-  const prisma = new PrismaClient({ adapter });
+  const prisma = createCliPrismaClient();
 
   try {
     const existingUser = await prisma.user.findUnique({

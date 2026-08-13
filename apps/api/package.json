@@ -20,6 +20,7 @@
     "prisma:deploy": "prisma migrate deploy",
     "prisma:seed": "prisma db seed",
     "admin:create": "tsx prisma/create-superadmin.ts",
+    "admin:reset-password": "tsx prisma/reset-superadmin-password.ts",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",

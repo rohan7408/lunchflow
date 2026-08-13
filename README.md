@@ -171,7 +171,14 @@ To provision a Super Admin account on a deployed Render PostgreSQL instance from
 DATABASE_URL="postgresql://user:pass@ep-xyz.render.com/lunchflow" SUPERADMIN_EMAIL="admin@yourdomain.com" SUPERADMIN_PASSWORD="YourStrongPassword123!" pnpm --filter @launchflow/api admin:create
 ```
 
-*Passwords are hashed with bcrypt (12 salt rounds) and never stored or logged in plaintext.*
+### 3. Resetting a Super Admin Password
+To securely reset the password of an existing platform Super Admin:
+
+```bash
+DATABASE_URL="postgresql://user:pass@ep-xyz.render.com/lunchflow" SUPERADMIN_EMAIL="admin@yourdomain.com" SUPERADMIN_NEW_PASSWORD="YourNewStrongPassword123!" pnpm --filter @launchflow/api admin:reset-password
+```
+
+*Passwords are hashed with bcrypt (12 salt rounds) and never stored or logged in plaintext. Resetting a password automatically revokes active refresh tokens and clears existing sessions.*
 
 ---
 
