@@ -44,9 +44,18 @@ async function createSuperAdmin(): Promise<void> {
     process.exit(1);
   }
 
-  const prisma = new PrismaClient({
-    adapter: new PrismaPg({ connectionString }),
+  // Configure PrismaPg adapter with SSL support for external PostgreSQL connections (e.g. Render)
+  const isLocalDb =
+    connectionString.includes('localhost') ||
+    connectionString.includes('127.0.0.1') ||
+    connectionString.includes('@db:');
+
+  const adapter = new PrismaPg({
+    connectionString,
+    ...(isLocalDb ? {} : { ssl: { rejectUnauthorized: false } }),
   });
+
+  const prisma = new PrismaClient({ adapter });
 
   try {
     const existingUser = await prisma.user.findUnique({
