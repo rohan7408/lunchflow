@@ -9,12 +9,13 @@ services:
 
     # Note: preDeployCommand is not supported on Render Free Tier web services.
     # We include prisma:deploy in buildCommand so migrations run during build deployment.
-    # Note: pnpm --filter @launchflow/api... build includes building workspace dependencies (@launchflow/shared, etc.)
+    # We explicitly build @launchflow/shared first so typescript declarations and dist/ exist on a clean clone.
     buildCommand: >
       pnpm install --frozen-lockfile &&
+      pnpm --filter @launchflow/shared build &&
       pnpm --filter @launchflow/api prisma:generate &&
       pnpm --filter @launchflow/api prisma:deploy &&
-      pnpm --filter @launchflow/api... build
+      pnpm --filter @launchflow/api build
 
     startCommand: pnpm --filter @launchflow/api start:prod
 
@@ -67,7 +68,8 @@ services:
   #   runtime: node
   #   buildCommand: >
   #     pnpm install --frozen-lockfile &&
-  #     pnpm --filter @launchflow/worker... build
+  #     pnpm --filter @launchflow/shared build &&
+  #     pnpm --filter @launchflow/worker build
   #   startCommand: pnpm --filter @launchflow/worker start
   #   envVars:
   #     - key: NODE_ENV
@@ -94,7 +96,8 @@ services:
 
     buildCommand: >
       pnpm install --frozen-lockfile &&
-      pnpm --filter @launchflow/web... build
+      pnpm --filter @launchflow/shared build &&
+      pnpm --filter @launchflow/web build
 
     startCommand: pnpm --filter @launchflow/web start
 
