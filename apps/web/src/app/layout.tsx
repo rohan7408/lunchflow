@@ -23,7 +23,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "LunchFlow — Modern Business & Allowance Management",
+  title: "LunchFlow - Modern Business & Allowance Management",
   description: "Multi-tenant SaaS platform built for small and medium businesses",
 };
 

@@ -1,13 +1,13 @@
 "use client";
 
-// Focus Reveal — Originkit (motion/react)
+// Focus Reveal - Originkit (motion/react)
 // Props set in the preview:
 //   text: "FOCUS REVEAL"
 //   blur: 20
 //   staggerFrom: "start"
 //
 // Typography: prefer `className` (Tailwind). Inline `font` / `color` are
-// optional overrides only — defaults must not fight utility classes.
+// optional overrides only - defaults must not fight utility classes.
 
 import {
   motion,
@@ -186,7 +186,7 @@ const FocusReveal = ({
     onCompleteRef.current?.();
   };
 
-  // Stable tag component — never call motion.create() during render
+  // Stable tag component - never call motion.create() during render
   const MotionTag = MOTION_TAGS[Tag];
 
   const rootStyle: CSSProperties = {

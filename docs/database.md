@@ -96,7 +96,7 @@ prisma.product.findFirst({
 
 ## Dashboard (Phase 9)
 
-The dashboard is read-only analytics over the existing tables — no new tables. Revenue is aggregated from `SUCCEEDED` payments, open invoices from `SENT`/`OVERDUE` invoices, order counts from `orders`, product rankings from `order_items` (excluding `CANCELLED` orders), and the daily revenue series from succeeded payments in the last 14 days. All queries are filtered by `tenantId`.
+The dashboard is read-only analytics over the existing tables - no new tables. Revenue is aggregated from `SUCCEEDED` payments, open invoices from `SENT`/`OVERDUE` invoices, order counts from `orders`, product rankings from `order_items` (excluding `CANCELLED` orders), and the daily revenue series from succeeded payments in the last 14 days. All queries are filtered by `tenantId`.
 
 ## Seeded Data
 

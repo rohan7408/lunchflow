@@ -1,4 +1,4 @@
-// Liquid Grid — Originkit
+// Liquid Grid - Originkit
 "use client";
 
 import { useEffect, useRef } from "react";

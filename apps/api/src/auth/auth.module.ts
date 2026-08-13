@@ -15,13 +15,24 @@ import { TokensService } from './tokens.service';
     PassportModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        secret: config.get<string>('JWT_ACCESS_SECRET', 'dev-only-change-me'),
-        signOptions: {
-          expiresIn:
-            parseTtlMs(config.get<string>('JWT_ACCESS_TTL', '15m')) / 1000,
-        },
-      }),
+      useFactory: (config: ConfigService) => {
+        const secret = config.get<string>('JWT_ACCESS_SECRET');
+        if (
+          process.env.NODE_ENV === 'production' &&
+          (!secret || secret.includes('change-me'))
+        ) {
+          throw new Error(
+            'JWT_ACCESS_SECRET must be set to a secure secret value in production.',
+          );
+        }
+        return {
+          secret: secret || 'dev-only-change-me',
+          signOptions: {
+            expiresIn:
+              parseTtlMs(config.get<string>('JWT_ACCESS_TTL', '15m')) / 1000,
+          },
+        };
+      },
     }),
   ],
   controllers: [AuthController],

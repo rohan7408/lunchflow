@@ -25,7 +25,7 @@ const Logo = () => (
 export const Navbar = () => {
   return (
     <nav aria-label="Primary" className="relative z-30 w-full">
-      {/* Mobile / tablet — logo + menu */}
+      {/* Mobile / tablet - logo + menu */}
       <div className="flex w-full items-center justify-between p-4 desktop-sm:hidden">
         <Logo />
 
@@ -45,7 +45,7 @@ export const Navbar = () => {
         </div>
       </div>
 
-      {/* Desktop — Logo | centered links | auth */}
+      {/* Desktop - Logo | centered links | auth */}
       <div className="mx-auto hidden w-full max-w-[1512px] items-center px-10 py-5 desktop-sm:flex desktop-sm:px-16">
         <div className="flex flex-1 items-center">
           <Logo />

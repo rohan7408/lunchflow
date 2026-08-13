@@ -140,7 +140,21 @@ async function main(): Promise<void> {
     }
   }
 
-  // 2. Organization & Admin User
+  // 2. Local-development Demo Data Guard
+  // Demo admin and sample dataset seeding runs strictly ONLY when NODE_ENV === 'development'.
+  // For production, test, staging, or undefined environments, demo seed data is skipped.
+  if (process.env.NODE_ENV !== 'development') {
+    console.log(
+      `[seed] Skipping demo admin and sample data seeding (NODE_ENV: "${process.env.NODE_ENV ?? 'undefined'}").`,
+    );
+    console.log(
+      'To provision a Super Admin account, set SUPERADMIN_EMAIL and SUPERADMIN_PASSWORD, then run:',
+    );
+    console.log('   pnpm --filter @launchflow/api admin:create');
+    return;
+  }
+
+  // 3. Organization & Admin User (Development Only)
   const adminEmail = process.env.SEED_ADMIN_EMAIL ?? 'admin@demo.com';
   const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? 'admin1234';
   const organizationName = process.env.SEED_ORG_NAME ?? 'Demo Company';

@@ -9,13 +9,20 @@ import { AuthenticatedUser } from '../interfaces/authenticated-user.interface';
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(config: ConfigService) {
+    const secret = config.get<string>('JWT_ACCESS_SECRET');
+    if (
+      process.env.NODE_ENV === 'production' &&
+      (!secret || secret.includes('change-me'))
+    ) {
+      throw new Error(
+        'JWT_ACCESS_SECRET must be set to a secure secret value in production.',
+      );
+    }
+
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: config.get<string>(
-        'JWT_ACCESS_SECRET',
-        'dev-only-change-me',
-      ),
+      secretOrKey: secret || 'dev-only-change-me',
     });
   }
 
