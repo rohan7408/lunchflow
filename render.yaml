@@ -10,7 +10,6 @@ services:
     # Note: preDeployCommand is not supported on Render Free Tier web services.
     # We include prisma:deploy in buildCommand so migrations run during build deployment.
     buildCommand: >
-      corepack enable &&
       pnpm install --frozen-lockfile &&
       pnpm --filter @launchflow/api prisma:generate &&
       pnpm --filter @launchflow/api prisma:deploy &&
@@ -66,7 +65,6 @@ services:
   #   plan: starter
   #   runtime: node
   #   buildCommand: >
-  #     corepack enable &&
   #     pnpm install --frozen-lockfile &&
   #     pnpm --filter @launchflow/worker build
   #   startCommand: pnpm --filter @launchflow/worker start
@@ -94,7 +92,6 @@ services:
     runtime: node
 
     buildCommand: >
-      corepack enable &&
       pnpm install --frozen-lockfile &&
       pnpm --filter @launchflow/web build
 

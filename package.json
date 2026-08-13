@@ -16,7 +16,12 @@
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,css}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,md,css}\""
   },
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "devDependencies": {
     "prettier": "^3.4.0"
   }
 }
+
+
