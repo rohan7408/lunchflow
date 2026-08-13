@@ -1,18 +1,20 @@
 services:
   # =========================
-  # NestJS API
+  # NestJS API (Free Plan)
   # =========================
   - type: web
     name: lunchflow-api
+    plan: free
     runtime: node
 
+    # Note: preDeployCommand is not supported on Render Free Tier web services.
+    # We include prisma:deploy in buildCommand so migrations run during build deployment.
     buildCommand: >
       corepack enable &&
       pnpm install --frozen-lockfile &&
       pnpm --filter @launchflow/api prisma:generate &&
+      pnpm --filter @launchflow/api prisma:deploy &&
       pnpm --filter @launchflow/api build
-
-    preDeployCommand: pnpm --filter @launchflow/api prisma:deploy
 
     startCommand: pnpm --filter @launchflow/api start:prod
 
@@ -54,43 +56,41 @@ services:
           name: lunchflow-web
           envVarKey: RENDER_EXTERNAL_URL
 
-  # =========================
-  # BullMQ Worker
-  # =========================
-  - type: worker
-    name: lunchflow-worker
-    runtime: node
-
-    buildCommand: >
-      corepack enable &&
-      pnpm install --frozen-lockfile &&
-      pnpm --filter @launchflow/worker build
-
-    startCommand: pnpm --filter @launchflow/worker start
-
-    envVars:
-      - key: NODE_ENV
-        value: production
-
-      - key: DATABASE_URL
-        fromDatabase:
-          name: lunchflow-db
-          property: connectionString
-
-      - key: REDIS_URL
-        fromService:
-          type: keyvalue
-          name: lunchflow-redis
-          property: connectionString
-
-      - key: REDIS_QUEUE_PREFIX
-        value: launchflow
+  # ==============================================================================
+  # BullMQ Worker (Commented out for Free Plan)
+  # Render Background Workers require a paid instance plan (e.g. Starter $7/mo).
+  # To enable in production, uncomment this block and set plan to starter or standard.
+  # ==============================================================================
+  # - type: worker
+  #   name: lunchflow-worker
+  #   plan: starter
+  #   runtime: node
+  #   buildCommand: >
+  #     corepack enable &&
+  #     pnpm install --frozen-lockfile &&
+  #     pnpm --filter @launchflow/worker build
+  #   startCommand: pnpm --filter @launchflow/worker start
+  #   envVars:
+  #     - key: NODE_ENV
+  #       value: production
+  #     - key: DATABASE_URL
+  #       fromDatabase:
+  #         name: lunchflow-db
+  #         property: connectionString
+  #     - key: REDIS_URL
+  #       fromService:
+  #         type: keyvalue
+  #         name: lunchflow-redis
+  #         property: connectionString
+  #     - key: REDIS_QUEUE_PREFIX
+  #       value: launchflow
 
   # =========================
-  # Next.js Web
+  # Next.js Web (Free Plan)
   # =========================
   - type: web
     name: lunchflow-web
+    plan: free
     runtime: node
 
     buildCommand: >
@@ -111,19 +111,21 @@ services:
           envVarKey: RENDER_EXTERNAL_URL
 
   # =========================
-  # Redis / Render Key Value
+  # Redis / Render Key Value (Free Plan)
   # =========================
   - type: keyvalue
     name: lunchflow-redis
+    plan: free
 
     ipAllowList: []
 
     maxmemoryPolicy: noeviction
 
 # =========================
-# PostgreSQL
+# PostgreSQL (Free Plan)
 # =========================
 databases:
   - name: lunchflow-db
+    plan: free
     databaseName: launchflow
     user: launchflow
