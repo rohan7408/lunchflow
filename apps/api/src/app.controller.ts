@@ -1,8 +1,12 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Logger } from '@nestjs/common';
 import { AppService } from './app.service';
+
+const BOOT_TIME = new Date().toISOString();
 
 @Controller()
 export class AppController {
+  private readonly logger = new Logger(AppController.name);
+
   constructor(private readonly appService: AppService) {}
 
   @Get()
@@ -12,7 +16,16 @@ export class AppController {
 
   @Get('health')
   getHealth() {
-    return { status: 'ok', timestamp: new Date().toISOString() };
+    const uptimeSeconds = Math.floor(process.uptime());
+    this.logger.log(`Health check received - uptime=${uptimeSeconds}s`);
+
+    return {
+      status: 'ok',
+      timestamp: new Date().toISOString(),
+      uptimeSeconds,
+      bootTime: BOOT_TIME,
+      pid: process.pid,
+    };
   }
 }
 
